@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study</title>
+<meta name="theme-color" content="#2a44d4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Study">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="top-date" id="topDate"></div>
+    <h1 id="topTitle">Today</h1>
+  </div>
+  <button class="sync" id="syncBtn" aria-label="Account and sync"><span class="dot" id="syncDot"></span><span id="syncTxt">This phone</span></button>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<nav class="tabs" aria-label="Pages">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Today</a>
+  <a href="#schedule" data-v="schedule"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Schedule</a>
+  <a href="#subjects" data-v="subjects"><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10.5"/></svg>Subjects</a>
+  <a href="#revise" data-v="revise"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="13" height="14" rx="2.5"/><path d="M8 3.5h9.5a2.5 2.5 0 0 1 2.5 2.5v10"/></svg>Revise</a>
+  <a href="#more" data-v="more"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More</a>
+</nav>
+
+<div class="ring" id="ring" hidden role="alertdialog" aria-labelledby="ringTxt">
+  <div class="ring-card">
+    <div class="ring-time" id="ringTime"></div>
+    <p id="ringTxt"></p>
+    <button class="btn primary" id="ringOk">Got it</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h2 id="sheetTitle">Account and sync</h2><button class="x" id="sheetClose" aria-label="Close">×</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
