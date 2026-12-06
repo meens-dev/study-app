@@ -1,18 +1,18 @@
-/* VOICE: a calm coach that counts small wins.
+/* VOICE: a calm coach that counts small wins. Palette: coffee (espresso, latte, caramel).
    IDEA: a stamp card: every session you finish fills a circle.
    PICTURE: today's session as one big card; the week as a row of stamps.
    COLOUR: cobalt ground for "now", white paper, coral for wins; each track has its own colour.
    TYPE: the phone's own system font, so it is crisp and works offline. */
 :root {
   color-scheme: light dark;
-  --bg: #f6f7fb; --paper: #fff; --ink: #14172b; --mute: #5d6380; --line: #e3e6f0;
-  --cobalt: #2a44d4; --cobalt-ink: #fff; --win: #ff5b3a;
-  --dsa: #2a44d4; --theory: #d9651f; --build: #0d8f7c; --flex: #7a7f99; --review: #b0367c;
+  --bg: #f5ede3; --paper: #fffaf4; --ink: #2b1d14; --mute: #7a6556; --line: #e6d8c7;
+  --cobalt: #4a2c1d; --cobalt-ink: #fff; --win: #ad6629; --on-win: #fff;
+  --dsa: #6b3f26; --theory: #b5651d; --build: #5f7a45; --flex: #8f7b6c; --review: #9c4a2f;
   --r: 18px; --tabh: 64px;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0c0e1c; --paper: #161a2e; --ink: #eef0fa; --mute: #9aa0bd; --line: #262b45;
-    --cobalt: #3a55e6; --dsa: #7d93ff; --theory: #ff9a55; --build: #3fd0b8; --flex: #9aa0bd; --review: #ef6fb6; }
+  :root { --bg: #18110c; --paper: #231912; --ink: #f3e9de; --mute: #b39f8d; --line: #3a2a1f;
+    --cobalt: #5a3826; --win: #d0904f; --on-win: #1f140d; --dsa: #d1a585; --theory: #e3a467; --build: #a9bf87; --flex: #b39f8d; --review: #dc9474; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -44,7 +44,7 @@ section + section { margin-top: 22px; }
 
 /* buttons, chips, inputs */
 .btn { min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); font-weight: 650; }
-.btn.primary { background: var(--win); border-color: var(--win); color: #fff; }
+.btn.primary { background: var(--win); border-color: var(--win); color: var(--on-win); }
 .btn.ghost { background: transparent; border-color: color-mix(in srgb, currentColor 35%, transparent); color: inherit; }
 .btn.block { width: 100%; }
 .btn:disabled { opacity: .5; }
@@ -85,7 +85,7 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
 .stat span { font-size: 13px; color: var(--mute); }
 .stamps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
 .stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--mute); }
-.stamp.full { background: var(--win); border: 0; color: #fff; }
+.stamp.full { background: var(--win); border: 0; color: var(--on-win); }
 .stamp.half { background: linear-gradient(90deg, var(--win) 50%, transparent 50%); border: 2px solid var(--win); color: var(--ink); }
 .stamp.missed { border-style: solid; opacity: .45; }
 .stamp.today { outline: 3px solid var(--cobalt); outline-offset: 2px; }
@@ -168,7 +168,7 @@ details.subj summary::-webkit-details-marker { display: none; }
 .checklist li { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: start; padding: 6px 14px; }
 .checklist.on-hero li { padding: 6px 0; }
 .tk { width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--line); background: transparent; font-weight: 800; font-size: 14px; color: #fff; display: grid; place-items: center; padding: 0; }
-.tk.on { background: var(--win); border-color: var(--win); }
+.tk.on { background: var(--win); border-color: var(--win); color: var(--on-win); }
 .on-hero .tk { border-color: #ffffff80; }
 .struck { text-decoration: line-through; opacity: .65; }
 .meta { display: block; font-size: 12px; color: var(--mute); }
@@ -189,7 +189,7 @@ details.subj summary::-webkit-details-marker { display: none; }
 .rag-dot.red { background: #e5484d; } .rag-dot.amber { background: #f0a500; } .rag-dot.green { background: #19a463; }
 .fix { background: color-mix(in srgb, #f0a500 18%, transparent); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 14px; }
 details.rev h4 { margin: 14px 0 4px; font-size: 14px; }
-pre.code { background: #0f1226; color: #e6e8f5; border-radius: 12px; padding: 12px; overflow-x: auto; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+pre.code { background: #2b1d14; color: #f3e9de; border-radius: 12px; padding: 12px; overflow-x: auto; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
 .md { padding: 18px 16px; }
 .md p { margin: 0 0 12px; }
 .md-h2 { font-size: 21px; margin: 22px 0 10px; scroll-margin-top: 90px; }
@@ -211,3 +211,8 @@ pre.code { background: #0f1226; color: #e6e8f5; border-radius: 12px; padding: 12
 .st-1 { --c: var(--cobalt) !important; } .st-2 { --c: var(--theory) !important; } .st-3 { --c: var(--review) !important; } .st-4 { --c: #19a463 !important; } .st-5 { --c: #e5484d !important; }
 .due { color: #e5484d; font-weight: 600; }
 .alarm .when { border: 0; background: none; padding: 0; min-height: auto; font-size: 28px; font-weight: 700; max-width: 200px; }
+@media (prefers-color-scheme: dark) {
+  .tabs a[aria-current=page], .back, .hero-link { color: var(--win); }
+  .stamp.today { outline-color: var(--win); }
+  .day.is-today { border-color: var(--win); box-shadow: 0 0 0 1px var(--win); }
+}
