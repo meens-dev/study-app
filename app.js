@@ -531,7 +531,11 @@ VIEWS.alarms = () => {
       <input type="text" data-act="aLabel" data-id="${a.id}" value="${esc(a.label)}" aria-label="Alarm label" style="margin-top:8px">
       <div class="spread" style="margin-top:4px"><div class="days">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button data-act="aDay" data-id="${a.id}" data-d="${d}" aria-pressed="${a.days.includes(d)}">${DAYS[d].slice(0, 2)}</button>`).join('')}</div>
       <button class="btn" data-act="aDel" data-id="${a.id}">Delete</button></div></div>`).join('');
-  return `<section><div class="card stack"><h3>Alarms when the app is closed</h3>
+  return `<section><div class="card stack"><h3>Study calendar (recommended)</h3>
+      <p class="small muted" style="margin:0">Subscribe once and your weekly sessions appear in the iPhone Calendar with alerts 10 minutes before, at the start, and when it's time to write your 5 lines. When subscribing, turn <b>Remove Alerts</b> off.</p>
+      <a class="btn primary block" href="webcal://meens-dev.github.io/study-app/calendar/study.ics" style="display:grid;place-items:center">Subscribe to Study calendar</a>
+      <p class="small muted" style="margin:0">It shows your weekly pattern (DSA, Theory, Build, Flex, Review at 10:30). Open the app for each day's topics.</p></div></section>
+    <section><div class="card stack"><h3>One-off calendar file</h3>
       <p class="small muted" style="margin:0">An iPhone web app can't ring by itself while closed, so these go into your iPhone Calendar, which alerts you on the lock screen. Each session gets an alert 10 minutes before and at the start.</p>
       <label class="row small"><input type="checkbox" id="icsS" checked> Sessions for the next 8 weeks</label>
       <label class="row small"><input type="checkbox" id="icsA" checked> My alarms below (repeating)</label>
