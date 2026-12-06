@@ -536,7 +536,8 @@ VIEWS.alarms = () => {
       <label class="row small"><input type="checkbox" id="icsS" checked> Sessions for the next 8 weeks</label>
       <label class="row small"><input type="checkbox" id="icsA" checked> My alarms below (repeating)</label>
       <button class="btn primary block" data-act="ics">Add to iPhone Calendar</button><button class="btn block" data-act="icsDl">Download calendar file instead</button>
-      <p class="small muted" style="margin:0">Changed your timetable? Delete the old "Study" events in Calendar, then add again.</p></div></section>
+      <p class="small muted" style="margin:0">On iPhone a share sheet opens: choose <b>Calendar</b> if you see it; otherwise choose <b>Save to Files</b>, then open the file in the Files app and tap <b>Add All</b>.</p>
+      <p class="small muted" style="margin:0">Changed your timetable? Delete the old "Study" events in Calendar, then add again. For loud alarms that ring on silent, the Clock app is still the best.</p></div></section>
     <section><div class="card stack"><h3>While the app is open</h3><p class="small muted" style="margin:0">These alarms also ring in the app with sound, and your session timer rings when it ends.</p>
       <div class="row"><button class="btn" data-act="sound">${audio ? 'Sound on' : 'Turn on sound'}</button>
         ${notif === 'default' ? '<button class="btn" data-act="notif">Allow notifications</button>' : notif === 'granted' ? '<span class="small ok">Notifications allowed</span>' : ''}
@@ -544,11 +545,18 @@ VIEWS.alarms = () => {
       <p class="small muted" style="margin:0">Your morning reminder at 9:16 comes from the Claude app.</p></div></section>
     <section><div class="spread" style="margin-bottom:8px"><div class="label" style="margin:0 4px">My alarms</div><button class="btn" data-act="aAdd">Add alarm</button></div><div class="list">${list || '<p class="hint">No alarms yet.</p>'}</div></section>`;
 };
-function exportICS(download) {
+// iPhone Safari blocks opening calendar data directly, so the calendar file goes
+// through the share sheet (Calendar, or Save to Files and open it from Files).
+async function exportICS(download) {
   const ics = makeICS(S, { sessions: $('#icsS')?.checked ?? true, alarms: $('#icsA')?.checked ?? true, weeks: 8 });
-  if (!download) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'study-sessions.ics';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const file = new File([ics], 'study-sessions.ics', { type: 'text/calendar' });
+  if (!download && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Study sessions' }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'study-sessions.ics';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast('Calendar file saved. Open it from Downloads or Files and tap Add All.');
 }
 
 // ================= account sheet =================
