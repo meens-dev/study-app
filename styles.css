@@ -7,13 +7,13 @@
   color-scheme: light dark;
   --bg: #f5ede3; --paper: #fffaf4; --ink: #2b1d14; --mute: #7a6556; --line: #e6d8c7;
   --cobalt: #4a2c1d; --cobalt-ink: #fff; --win: #ad6629; --on-win: #fff;
-  --done: #b8323a; --on-done: #fff; --pop: #2e7d76;
-  --dsa: #6b3f26; --theory: #b5651d; --build: #5f7a45; --flex: #8f7b6c; --review: #9c4a2f;
+  --done: #2f9e5a; --on-done: #fff; --alert: #b8323a; --pop: #2e7d76;
+  --dsa: #6b3f26; --theory: #b5651d; --build: #7a4a6b; --flex: #8f7b6c; --review: #9c4a2f;
   --r: 18px; --tabh: 64px;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #18110c; --paper: #231912; --ink: #f3e9de; --mute: #b39f8d; --line: #3a2a1f;
-    --cobalt: #5a3826; --win: #d0904f; --on-win: #1f140d; --done: #e8656b; --on-done: #1f140d; --pop: #6cc3ba; --dsa: #d1a585; --theory: #e3a467; --build: #a9bf87; --flex: #b39f8d; --review: #dc9474; }
+    --cobalt: #5a3826; --win: #d0904f; --on-win: #1f140d; --done: #5fd08e; --on-done: #10251a; --alert: #e8656b; --pop: #6cc3ba; --dsa: #d1a585; --theory: #e3a467; --build: #c99bbb; --flex: #b39f8d; --review: #dc9474; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -77,7 +77,7 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
 .switch { margin-top: 14px; }
 .switch .chip { background: transparent; color: #fff; border-color: #ffffff55; }
 .won { text-align: center; padding: 28px 18px; }
-.won .big { font-size: 44px; font-weight: 800; color: var(--done); line-height: 1; }
+.won .big { font-size: 44px; font-weight: 800; color: var(--alert); line-height: 1; }
 
 /* stamps */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -226,7 +226,7 @@ pre.code { background: #2b1d14; color: #f3e9de; border-radius: 12px; padding: 12
 .hlist .meta { display: block; font-size: 12px; color: var(--mute); }
 .hx { font-weight: 800; }
 .hx.ok { color: var(--done); } .hx.late { color: var(--win); } .hx.open { color: var(--mute); }
-/* pops of colour: cherry = done, teal = today / progress */
+/* pops of colour: green = done, cherry = missed / carried over / streak, teal = today */
 .day.is-today { border-color: var(--pop) !important; box-shadow: 0 0 0 1px var(--pop) !important; }
 .struck { text-decoration-color: var(--done); }
 .hero .tk.on { box-shadow: 0 0 0 2px #ffffff55; }
