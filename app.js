@@ -4,12 +4,13 @@ import { DOCS } from './docs.js';
 import {
   TRACKS, STUDY, DAYS, defaultState, migrate, setEdits, applyEdits, key, parse, addDays, dayNum, fmt, addMin,
   rotation, entriesOn, current, todaySlots, project, forecast, streak, weekDots, subjects, block, blockTitle,
-  topicsOf, topicById, topicsDone, topicsTotal, dayReport, gradeCard, isDue, makeICS, notesExport, uid, pad,
+  topicsOf, topicById, topicsDone, topicsTotal, dayReport, setTick, syncLinked, planFor, sylFor, gradeCard, isDue, makeICS, notesExport, uid, pad,
 } from './logic.js';
 import * as store from './store.js';
 
 // ================= state =================
 let S = migrate(store.loadLocal());
+setEdits(S.edits); syncLinked(S);
 const ui = {
   pick: null, extra: false, sched: 'week', subj: 'dsa', open: new Set(), edit: false,
   rev: 'study', scope: 'week', card: null, flip: false, sylTab: '1', sylOpen: null,
@@ -56,7 +57,7 @@ function onStatus(code, detail) {
 }
 function onRemote(remote) {
   if (!remote) { store.pushState(S); return; }
-  if ((remote.rev || 0) > (S.rev || 0)) { S = migrate(remote); store.saveLocal(S); render(); }
+  if ((remote.rev || 0) > (S.rev || 0)) { S = migrate(remote); setEdits(S.edits); syncLinked(S); store.saveLocal(S); render(); }
   else if ((remote.rev || 0) < (S.rev || 0)) store.pushState(S);
 }
 
@@ -351,6 +352,11 @@ VIEWS.subjects = () => {
 };
 
 // ================= SYLLABUS (all five units) =================
+function sylMeta(x) {
+  const ps = planFor(x.id); if (!ps.length) return '';
+  const done = ps.filter((p) => S.ticks[p]).length;
+  return `In your plan: ${done}/${ps.length} done${done === ps.length ? '' : ', ticks itself when all are done'}`;
+}
 const sylKey = (code, n) => `syl.${code}.${n}`;
 const sylTopics = (code, u) => applyEdits(sylKey(code, u.n), u.topics.map((name, i) => ({ id: `${sylKey(code, u.n)}.${i}`, name })));
 VIEWS.syllabus = () => {
@@ -363,7 +369,7 @@ VIEWS.syllabus = () => {
     const inner = open ? `<div class="pad"><p class="small">${inline(s.ref)}</p>
       <div class="row small"><span class="muted">How well can you explain it?</span>${['red', 'amber', 'green'].map((c) => `<button class="chip rag ${c}" data-act="rag" data-code="${s.code}" data-v="${c}" aria-pressed="${rag === c}">${c}</button>`).join('')}</div></div>
       ${s.units.map((u) => `<div class="blk"><div class="blk-h"><b>Unit ${u.n}: ${esc(u.name)}</b> ${u.core ? '<span class="tag" style="--c:var(--cobalt)">Core</span>' : '<span class="tag">Depth</span>'}</div>
-        ${u.use ? `<p class="small muted" style="margin:4px 14px 6px">${inline(u.use)}</p>` : ''}${topicList(sylTopics(s.code, u), sylKey(s.code, u.n))}</div>`).join('')}` : '';
+        ${u.use ? `<p class="small muted" style="margin:4px 14px 6px">${inline(u.use)}</p>` : ''}${topicList(sylTopics(s.code, u), sylKey(s.code, u.n), sylMeta)}</div>`).join('')}` : '';
     return `<details class="subj" data-syl="${s.code}"${open ? ' open' : ''}><summary><div class="spread"><b>${s.code} ${esc(s.name)}</b><span class="small muted">${done}/${all.length}</span></div>
       <div class="bar" style="margin-top:8px"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div>
       <div class="small muted" style="margin-top:6px">Core ${coreDone}/${core.length}${rag ? ` · <span class="rag-dot ${rag}"></span>${rag}` : ''}</div></summary>${inner}</details>`;
@@ -712,7 +718,12 @@ view.addEventListener('click', (ev) => {
     case 'startToday': commit((s) => { s.start = k; }, 'Day 1 is today. Go.'); break;
     case 'pick': ui.pick = d.t || null; render(); break;
     case 'extra': ui.extra = true; ui.pick = null; render(); break;
-    case 'tick': commit((s) => { if (s.ticks[d.id]) delete s.ticks[d.id]; else s.ticks[d.id] = k; }); break;
+    case 'tick': {
+      let n = 0; const on = !S.ticks[d.id], fromSyl = d.id.startsWith('syl.');
+      commit((s) => { n = setTick(s, d.id, on, k); });
+      if (n) toast(fromSyl ? `Your plan updated too (${n} linked topic${n === 1 ? '' : 's'})` : 'Syllabus updated too');
+      break;
+    }
     case 'log': {
       const t = d.t, note = ($('#note')?.value || '').trim();
       const c = STUDY.includes(t) ? current(S, t) : null;

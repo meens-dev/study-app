@@ -1,5 +1,6 @@
 // Pure logic: no DOM, no network. Tested with node.
 import { PLAN } from './plan.js';
+import { LINKS } from './links.js';
 
 export const TRACKS = {
   dsa: { name: 'DSA', long: 'DSA practice' },
@@ -285,3 +286,38 @@ export function notesExport(S, days = 7, today = new Date()) {
 }
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- ticks shared between your plan and the Syllabus ----------
+// A Syllabus topic is ticked when every plan topic that teaches it is ticked.
+// Ticking a Syllabus topic yourself ticks (or unticks) those plan topics too.
+const REV = {};
+Object.entries(LINKS).forEach(([pid, sids]) => sids.forEach((sid) => (REV[sid] = REV[sid] || []).push(pid)));
+export const planFor = (sid) => (REV[sid] || []).filter((pid) => !E.hidden[pid]);
+export const sylFor = (pid) => LINKS[pid] || [];
+function recompute(S, sid) {
+  const ps = planFor(sid); if (!ps.length) return 0;
+  const all = ps.every((p) => S.ticks[p]);
+  if (all && !S.ticks[sid]) { S.ticks[sid] = ps.map((p) => S.ticks[p]).sort().pop(); return 1; }
+  if (!all && S.ticks[sid]) { delete S.ticks[sid]; return 1; }
+  return 0;
+}
+// Returns how many linked topics changed as well.
+export function setTick(S, id, on, date) {
+  if (on) S.ticks[id] = date; else delete S.ticks[id];
+  let n = 0;
+  if (REV[id]) {
+    const touched = new Set();
+    planFor(id).forEach((p) => {
+      if (!!S.ticks[p] !== on) { if (on) S.ticks[p] = date; else delete S.ticks[p]; n++; }
+      sylFor(p).forEach((x) => x !== id && touched.add(x));
+    });
+    touched.forEach((x) => (n += recompute(S, x)));
+  } else sylFor(id).forEach((x) => (n += recompute(S, x)));
+  return n;
+}
+// On load: tick Syllabus topics whose plan topics are all done (only adds, never removes).
+export function syncLinked(S) {
+  let n = 0;
+  Object.keys(REV).forEach((sid) => { const ps = planFor(sid); if (ps.length && !S.ticks[sid] && ps.every((p) => S.ticks[p])) { S.ticks[sid] = ps.map((p) => S.ticks[p]).sort().pop(); n++; } });
+  return n;
+}
