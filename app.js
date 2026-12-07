@@ -285,11 +285,11 @@ function slotTopics(s) {
     return `${did.length ? `<p><span class="ok">Did:</span> ${did.map((x) => esc(x.name)).join(' · ')}</p>` : ''}${left.length ? `<p class="muted">Left: ${left.map((x) => esc(x.name) + (S.ticks[x.id] ? ` (done ${esc(fmt(parse(S.ticks[x.id]), { day: 'numeric', month: 'short' }))})` : '')).join(' · ')}</p>` : ''}`;
   }
   const rest = all.filter((x) => !S.ticks[x.id]), carried = rest.length < all.length;
-  return `<p>${carried ? '<span class="tag" style="--c:var(--review)">carried over</span> ' : ''}${rest.slice(0, 6).map((x) => esc(x.name)).join(' · ')}${rest.length > 6 ? ` · +${rest.length - 6} more` : ''}</p>`;
+  return `<p>${carried ? '<span class="tag" style="--c:var(--pop)">carried over</span> ' : ''}${rest.slice(0, 6).map((x) => esc(x.name)).join(' · ')}${rest.length > 6 ? ` · +${rest.length - 6} more` : ''}</p>`;
 }
 function dayCard(day) {
   const dn = dayNum(S, day.d);
-  const head = `<div class="day-h"><span>${esc(fmt(day.d))}${dn >= 1 ? ` · Day ${dn}` : ''}</span>${day.today ? '<span class="tag" style="--c:var(--cobalt)">Today</span>' : ''}</div>`;
+  const head = `<div class="day-h"><span>${esc(fmt(day.d))}${dn >= 1 ? ` · Day ${dn}` : ''}</span>${day.today ? '<span class="tag" style="--c:var(--pop)">Today</span>' : ''}</div>`;
   if (day.before) return `<div class="day">${head}<p class="muted small" style="margin:0">Before your plan starts.</p></div>`;
   if (day.past && !day.slots.length) {
     const r = dayReport(S, day.k), miss = r.planned.filter((p) => p.blk).map((p) => `${TRACKS[p.track].name}: ${p.blk.subject}`).join(', ');
@@ -463,10 +463,10 @@ function historyDay(r, today) {
   const isToday = r.k === today, study = r.planned.filter((p) => p.blk);
   let badge;
   if (r.restDay && !r.entries.length) badge = '<span class="tag">Rest day</span>';
-  else if (isToday && r.total && r.sameDay < r.total) badge = `<span class="tag" style="--c:var(--cobalt)">Today · ${r.sameDay}/${r.total}</span>`;
-  else if (r.total && r.sameDay === r.total) badge = '<span class="tag" style="--c:var(--build)">All done</span>';
+  else if (isToday && r.total && r.sameDay < r.total) badge = `<span class="tag" style="--c:var(--pop)">Today · ${r.sameDay}/${r.total}</span>`;
+  else if (r.total && r.sameDay === r.total) badge = '<span class="tag" style="--c:var(--done)">All done</span>';
   else if (r.total && !r.entries.length && !r.sameDay && r.extra.length) badge = '<span class="tag" style="--c:var(--theory)">Other work</span>';
-  else if (r.total && !r.entries.length && !r.sameDay) badge = '<span class="tag" style="--c:var(--review)">Missed</span>';
+  else if (r.total && !r.entries.length && !r.sameDay) badge = '<span class="tag" style="--c:var(--mute)">Missed</span>';
   else if (r.total) badge = `<span class="tag" style="--c:var(--theory)">${r.sameDay}/${r.total} done</span>`;
   else badge = r.entries.length ? '<span class="tag" style="--c:var(--build)">Done</span>' : '';
   const dn = dayNum(S, r.d);

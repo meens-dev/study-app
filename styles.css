@@ -7,12 +7,13 @@
   color-scheme: light dark;
   --bg: #f5ede3; --paper: #fffaf4; --ink: #2b1d14; --mute: #7a6556; --line: #e6d8c7;
   --cobalt: #4a2c1d; --cobalt-ink: #fff; --win: #ad6629; --on-win: #fff;
+  --done: #b8323a; --on-done: #fff; --pop: #2e7d76;
   --dsa: #6b3f26; --theory: #b5651d; --build: #5f7a45; --flex: #8f7b6c; --review: #9c4a2f;
   --r: 18px; --tabh: 64px;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #18110c; --paper: #231912; --ink: #f3e9de; --mute: #b39f8d; --line: #3a2a1f;
-    --cobalt: #5a3826; --win: #d0904f; --on-win: #1f140d; --dsa: #d1a585; --theory: #e3a467; --build: #a9bf87; --flex: #b39f8d; --review: #dc9474; }
+    --cobalt: #5a3826; --win: #d0904f; --on-win: #1f140d; --done: #e8656b; --on-done: #1f140d; --pop: #6cc3ba; --dsa: #d1a585; --theory: #e3a467; --build: #a9bf87; --flex: #b39f8d; --review: #dc9474; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -76,7 +77,7 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
 .switch { margin-top: 14px; }
 .switch .chip { background: transparent; color: #fff; border-color: #ffffff55; }
 .won { text-align: center; padding: 28px 18px; }
-.won .big { font-size: 44px; font-weight: 800; color: var(--win); line-height: 1; }
+.won .big { font-size: 44px; font-weight: 800; color: var(--done); line-height: 1; }
 
 /* stamps */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -85,10 +86,10 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
 .stat span { font-size: 13px; color: var(--mute); }
 .stamps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
 .stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--mute); }
-.stamp.full { background: var(--win); border: 0; color: var(--on-win); }
-.stamp.half { background: linear-gradient(90deg, var(--win) 50%, transparent 50%); border: 2px solid var(--win); color: var(--ink); }
+.stamp.full { background: var(--done); border: 0; color: var(--on-done); }
+.stamp.half { background: linear-gradient(90deg, var(--done) 50%, transparent 50%); border: 2px solid var(--done); color: var(--ink); }
 .stamp.missed { border-style: solid; opacity: .45; }
-.stamp.today { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+.stamp.today { outline: 3px solid var(--pop); outline-offset: 2px; }
 .stamp-d { font-size: 12px; color: var(--mute); margin-top: 4px; }
 
 /* lists */
@@ -100,7 +101,7 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
 .slot:first-of-type { border-top: 0; }
 .slot time { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; padding-top: 1px; }
 .slot p { margin: 4px 0 0; font-size: 14px; }
-.ok { color: #19a463; font-weight: 700; }
+.ok { color: var(--done); font-weight: 700; }
 .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--c, var(--cobalt)); border-radius: 99px; }
 details.subj { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
@@ -128,7 +129,7 @@ details.subj summary::-webkit-details-marker { display: none; }
 .days button[aria-pressed=true] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
 .toggle { position: relative; width: 52px; height: 32px; border-radius: 99px; border: 0; background: var(--line); flex: none; }
 .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .2s; }
-.toggle[aria-pressed=true] { background: #19b36b; } .toggle[aria-pressed=true]::after { transform: translateX(20px); }
+.toggle[aria-pressed=true] { background: var(--pop); } .toggle[aria-pressed=true]::after { transform: translateX(20px); }
 
 /* revise */
 .flash { min-height: 260px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
@@ -168,7 +169,7 @@ details.subj summary::-webkit-details-marker { display: none; }
 .checklist li { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: start; padding: 6px 14px; }
 .checklist.on-hero li { padding: 6px 0; }
 .tk { width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--line); background: transparent; font-weight: 800; font-size: 14px; color: #fff; display: grid; place-items: center; padding: 0; }
-.tk.on { background: var(--win); border-color: var(--win); color: var(--on-win); }
+.tk.on { background: var(--done); border-color: var(--done); color: var(--on-done); }
 .on-hero .tk { border-color: #ffffff80; }
 .struck { text-decoration: line-through; opacity: .65; }
 .meta { display: block; font-size: 12px; color: var(--mute); }
@@ -213,8 +214,7 @@ pre.code { background: #2b1d14; color: #f3e9de; border-radius: 12px; padding: 12
 .alarm .when { border: 0; background: none; padding: 0; min-height: auto; font-size: 28px; font-weight: 700; max-width: 200px; }
 @media (prefers-color-scheme: dark) {
   .tabs a[aria-current=page], .back, .hero-link { color: var(--win); }
-  .stamp.today { outline-color: var(--win); }
-  .day.is-today { border-color: var(--win); box-shadow: 0 0 0 1px var(--win); }
+
 }
 /* history + carry-over */
 .left-box { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
@@ -225,4 +225,8 @@ pre.code { background: #2b1d14; color: #f3e9de; border-radius: 12px; padding: 12
 .hlist li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; font-size: 14px; align-items: start; }
 .hlist .meta { display: block; font-size: 12px; color: var(--mute); }
 .hx { font-weight: 800; }
-.hx.ok { color: #19a463; } .hx.late { color: var(--win); } .hx.open { color: var(--mute); }
+.hx.ok { color: var(--done); } .hx.late { color: var(--win); } .hx.open { color: var(--mute); }
+/* pops of colour: cherry = done, teal = today / progress */
+.day.is-today { border-color: var(--pop) !important; box-shadow: 0 0 0 1px var(--pop) !important; }
+.struck { text-decoration-color: var(--done); }
+.hero .tk.on { box-shadow: 0 0 0 2px #ffffff55; }
