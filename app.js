@@ -4,7 +4,7 @@ import { DOCS } from './docs.js';
 import {
   TRACKS, STUDY, DAYS, defaultState, migrate, setEdits, applyEdits, key, parse, addDays, dayNum, fmt, addMin,
   rotation, entriesOn, current, todaySlots, project, forecast, streak, weekDots, subjects, block, blockTitle,
-  topicsOf, topicById, topicsDone, topicsTotal, gradeCard, isDue, makeICS, notesExport, uid, pad,
+  topicsOf, topicById, topicsDone, topicsTotal, dayReport, gradeCard, isDue, makeICS, notesExport, uid, pad,
 } from './logic.js';
 import * as store from './store.js';
 
@@ -127,9 +127,9 @@ function mdRender(md, docKey, tickable) {
 const TITLES = {
   today: 'Today', schedule: 'Schedule', subjects: 'Subjects', revise: 'Revise', more: 'More', timetable: 'Timetable',
   alarms: 'Alarms', syllabus: 'Syllabus', guide: 'Study guide', projects: 'Projects', interview: 'Interview prep',
-  jobs: 'Job search', timeline: 'Timeline',
+  jobs: 'Job search', timeline: 'Timeline', history: 'History',
 };
-const TAB_OF = { timetable: 'more', alarms: 'more', syllabus: 'more', guide: 'more', projects: 'more', interview: 'more', jobs: 'more', timeline: 'more' };
+const TAB_OF = { timetable: 'more', alarms: 'more', syllabus: 'more', guide: 'more', projects: 'more', interview: 'more', jobs: 'more', timeline: 'more', history: 'more' };
 const route = () => (TITLES[location.hash.slice(1)] ? location.hash.slice(1) : 'today');
 const VIEWS = {};
 function render() {
@@ -179,10 +179,20 @@ function studyHero(t, slotNo, slotTotal, start) {
     ${last}${sessionShape(start)}${timerBlock()}
     <label class="small" for="note" style="display:block;margin-bottom:6px;opacity:.9">Your 5 lines: what is it, why does it work, where would you use it?</label>
     <textarea id="note" placeholder="Explain it like you would to a friend. This becomes a revision card.">${esc(LSget(draftKey(), ''))}</textarea>
-    <div class="acts"><button class="btn primary" data-act="log" data-t="${t}" data-s="done">Done, log the win</button>
-      <button class="btn ghost" data-act="log" data-t="${t}" data-s="partly">Stop here</button></div>
-    <p class="small" style="opacity:.8;margin:8px 0 0">"Stop here" keeps unticked topics for next time.</p>
+    <button class="btn primary block" data-act="log" data-t="${t}" data-s="win">Log the win</button>
+    <p class="small" style="opacity:.85;margin:8px 0 0">${done === b.topics.length ? 'Every topic ticked. Log it.' : `Tick only what you finished. ${done ? `${b.topics.length - done} unticked` : 'Unticked'} topic${b.topics.length - done === 1 ? '' : 's'} move to your next ${TRACKS[t].name} session.`}</p>
     ${switchChips(t)}</div>`;
+}
+// Topics started but not finished, and when they come back.
+function leftOver() {
+  const when = forecast(S).when;
+  const rows = STUDY.map((t) => {
+    const c = current(S, t); if (!c.blk || !c.ticked) return '';
+    const left = c.blk.topics.filter((x) => !S.ticks[x.id]), w = when[t][c.idx];
+    return `<div class="left-box"><div class="small"><b>Left for your next ${esc(TRACKS[t].name)} session${w ? ', ' + esc(fmt(parse(w))) : ''}</b></div>
+      <ul class="checklist">${left.map((x) => `<li><button class="tk" data-act="tick" data-id="${esc(x.id)}" aria-label="Mark done"></button><span>${esc(x.name)}</span></li>`).join('')}</ul></div>`;
+  }).join('');
+  return rows ? `<div style="text-align:left;margin:12px 0">${rows}</div>` : '';
 }
 const weekNotes = () => { const from = key(addDays(new Date(), -7)); return S.log.filter((e) => e.note && e.date >= from && STUDY.includes(e.track)); };
 const entryTitle = (e) => (STUDY.includes(e.track) && block(e.track, e.block)) ? blockTitle(block(e.track, e.block)) : TRACKS[e.track]?.long || '';
@@ -203,7 +213,7 @@ VIEWS.today = () => {
     const st = streak(S, now), tm = project(S, addDays(now, 1), 1, now)[0];
     const next = tm.slots.map((s) => s.blk ? `${TRACKS[s.track].name}: ${s.blk.subject}` : TRACKS[s.track].long).join(' · ') || 'Free day';
     hero = `<div class="card won"><div class="big">${st} day${st === 1 ? '' : 's'}</div><h2 style="margin:10px 0 6px">Today's win is in.</h2>
-      <p class="muted">Tomorrow: ${esc(next)}</p><div class="row" style="justify-content:center"><button class="btn" data-act="extra">Do an extra session</button><a class="btn" href="#revise" style="display:grid;place-items:center">Revise</a></div></div>`;
+      <p class="muted">Tomorrow: ${esc(next)}</p>${leftOver()}<div class="row" style="justify-content:center"><button class="btn" data-act="extra">Do an extra session</button><a class="btn" href="#revise" style="display:grid;place-items:center">Revise</a></div></div>`;
   } else {
     const slot = idx === -1 ? null : slots[idx];
     const no = idx === -1 ? slots.length + 1 : idx + 1, total = Math.max(slots.length, no);
@@ -227,7 +237,7 @@ VIEWS.today = () => {
   }
   const todays = entriesOn(S, k);
   const logList = todays.length ? `<section><div class="label">Logged today</div><div class="list">${todays.map((e) => `
-    <div class="card logrow"><span>${tagOf(e.track)} ${e.status === 'partly' ? '<span class="muted small">partly</span>' : '<span class="ok">✓</span>'} <span class="small">${esc(entryTitle(e))}</span></span>
+    <div class="card logrow"><span>${tagOf(e.track)} ${e.status === 'partly' ? '<span class="muted small">partly</span>' : '<span class="ok">✓</span>'} <span class="small">${esc(entryTitle(e))}${e.block != null && block(e.track, e.block) ? ` · ${e.ticked?.length || 0}/${block(e.track, e.block).topics.length} topics` : ''}</span></span>
     <button class="btn" data-act="undo" data-id="${esc(e.id)}">Undo</button></div>`).join('')}</div></section>` : '';
   return `<section>${hero}</section>${logList}${jobsNudge()}${statsBlock()}`;
 };
@@ -268,15 +278,27 @@ setInterval(() => {
 }, 1000);
 
 // ================= SCHEDULE =================
+function slotTopics(s) {
+  const all = s.blk.topics;
+  if (s.entry) {
+    const did = all.filter((x) => (s.entry.ticked || []).includes(x.id)), left = all.filter((x) => !(s.entry.ticked || []).includes(x.id) && !(S.ticks[x.id] && S.ticks[x.id] <= s.entry.date));
+    return `${did.length ? `<p><span class="ok">Did:</span> ${did.map((x) => esc(x.name)).join(' · ')}</p>` : ''}${left.length ? `<p class="muted">Left: ${left.map((x) => esc(x.name) + (S.ticks[x.id] ? ` (done ${esc(fmt(parse(S.ticks[x.id]), { day: 'numeric', month: 'short' }))})` : '')).join(' · ')}</p>` : ''}`;
+  }
+  const rest = all.filter((x) => !S.ticks[x.id]), carried = rest.length < all.length;
+  return `<p>${carried ? '<span class="tag" style="--c:var(--review)">carried over</span> ' : ''}${rest.slice(0, 6).map((x) => esc(x.name)).join(' · ')}${rest.length > 6 ? ` · +${rest.length - 6} more` : ''}</p>`;
+}
 function dayCard(day) {
   const dn = dayNum(S, day.d);
   const head = `<div class="day-h"><span>${esc(fmt(day.d))}${dn >= 1 ? ` · Day ${dn}` : ''}</span>${day.today ? '<span class="tag" style="--c:var(--cobalt)">Today</span>' : ''}</div>`;
   if (day.before) return `<div class="day">${head}<p class="muted small" style="margin:0">Before your plan starts.</p></div>`;
-  if (day.past && !day.slots.length) return `<div class="day">${head}<p class="muted small" style="margin:0">${rotation(S, day.d).every((t) => t === 'flex') ? 'Flex day.' : 'No session logged. Today is a new one.'}</p></div>`;
+  if (day.past && !day.slots.length) {
+    const r = dayReport(S, day.k), miss = r.planned.filter((p) => p.blk).map((p) => `${TRACKS[p.track].name}: ${p.blk.subject}`).join(', ');
+    return `<div class="day">${head}<p class="muted small" style="margin:0">${r.restDay ? 'Flex day.' : `Not done${miss ? ` (${esc(miss)})` : ''}. It moved forward, nothing is lost.`} <a href="#history">History ›</a></p></div>`;
+  }
   const rows = day.slots.map((s, i) => {
     const time = S.times[s.slot ?? i] || S.times[0];
     const mark = s.entry ? (s.entry.status === 'partly' ? ' <span class="muted small">partly</span>' : ' <span class="ok">✓</span>') : '';
-    const what = s.blk ? `<b>${esc(s.blk.subject)}</b><p>${s.blk.topics.slice(0, 5).map((x) => esc(x.name)).join(' · ')}${s.blk.topics.length > 5 ? ` · +${s.blk.topics.length - 5} more` : ''}</p>`
+    const what = s.blk ? `<b>${esc(s.blk.subject)}</b>${slotTopics(s)}`
       : `<b>${esc(TRACKS[s.track].long)}</b><p class="muted">${s.track === 'flex' ? 'Catch up or rest.' : 'Flashcards, explain 3 aloud, plan next week.'}</p>`;
     return `<div class="slot"><time>${s.entry ? '' : time}</time><div>${tagOf(s.track)}${mark}<div style="margin-top:4px">${what}</div></div></div>`;
   }).join('');
@@ -287,7 +309,8 @@ VIEWS.schedule = () => {
   const seg = [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This week'], ['month', '4 weeks']].map(([v, l]) => `<button data-act="sched" data-v="${v}" aria-pressed="${ui.sched === v}">${l}</button>`).join('');
   const days = ui.sched === 'today' ? project(S, now, 1, now) : ui.sched === 'tomorrow' ? project(S, addDays(now, 1), 1, now)
     : ui.sched === 'week' ? project(S, addDays(base, -((base.getDay() + 6) % 7)), 7, now) : project(S, base, 28, now);
-  return `<section><div class="seg">${seg}</div></section><section class="list">${days.map(dayCard).join('')}</section>`;
+  return `<section><div class="seg">${seg}</div></section><section class="list">${days.map(dayCard).join('')}</section>
+    <section><a class="card spread linkcard" href="#history"><span><b>History</b><br><span class="small muted">What you planned each day, what you did, what moved</span></span><span>›</span></a></section>`;
 };
 
 // ================= SUBJECTS (your plan, every topic separately) =================
@@ -425,13 +448,59 @@ VIEWS.revise = () => {
 // ================= MORE hub =================
 VIEWS.more = () => {
   const items = [
-    ['timetable', 'Timetable', 'Sessions per day, times, weekly rotation'], ['alarms', 'Alarms', 'Ring in the app, or add to iPhone Calendar'],
+    ['history', 'History', 'Each day: planned, done, left, done later'], ['timetable', 'Timetable', 'Sessions per day, times, weekly rotation'], ['alarms', 'Alarms', 'Ring in the app, or add to iPhone Calendar'],
     ['syllabus', 'Syllabus', 'All 5 units, every topic, Core vs depth'], ['guide', 'Study guide', 'How to study, routine, platforms'],
     ['projects', 'Projects', 'Projects 1–6, features, how to present'], ['interview', 'Interview prep', 'Question banks, STAR stories, HR'],
     ['jobs', 'Job search', 'Application tracker, weekly target'], ['timeline', 'Timeline', '8 months, week by week, checkpoints'],
   ];
   return `<section class="hub">${items.map(([h, t, d]) => `<a class="card hub-item" href="#${h}"><b>${t}</b><span class="small muted">${d}</span></a>`).join('')}</section>
     <section><div class="card stack"><h3>Account and backup</h3><p class="small muted" style="margin:0">${esc(SYNC[ui.syncCode]?.[0] || '')}</p><button class="btn" data-act="openSheet">Open account and sync</button></div></section>`;
+};
+
+// ================= HISTORY =================
+const short = (k) => fmt(parse(k), { day: 'numeric', month: 'short' });
+function historyDay(r, today) {
+  const isToday = r.k === today, study = r.planned.filter((p) => p.blk);
+  let badge;
+  if (r.restDay && !r.entries.length) badge = '<span class="tag">Rest day</span>';
+  else if (isToday && r.total && r.sameDay < r.total) badge = `<span class="tag" style="--c:var(--cobalt)">Today · ${r.sameDay}/${r.total}</span>`;
+  else if (r.total && r.sameDay === r.total) badge = '<span class="tag" style="--c:var(--build)">All done</span>';
+  else if (r.total && !r.entries.length && !r.sameDay && r.extra.length) badge = '<span class="tag" style="--c:var(--theory)">Other work</span>';
+  else if (r.total && !r.entries.length && !r.sameDay) badge = '<span class="tag" style="--c:var(--review)">Missed</span>';
+  else if (r.total) badge = `<span class="tag" style="--c:var(--theory)">${r.sameDay}/${r.total} done</span>`;
+  else badge = r.entries.length ? '<span class="tag" style="--c:var(--build)">Done</span>' : '';
+  const dn = dayNum(S, r.d);
+  const mark = (x) => x.done === r.k ? '<span class="hx ok">✓</span>'
+    : x.done ? `<span class="hx late">✓</span>` : '<span class="hx open">○</span>';
+  const note = (x) => x.done === r.k ? '' : x.done ? `<span class="meta">done later, ${esc(short(x.done))}</span>` : `<span class="meta">still to do${isToday ? '' : ', it moved forward'}</span>`;
+  const plan = r.planned.map((p) => {
+    if (!p.blk) {
+      const label = p.track === 'flex' ? (p.entry ? 'Rested ✓' : 'Flex day') : p.track === 'review' ? (p.entry ? 'Review done ✓' : 'Weekly review, not done') : 'Nothing left in this track';
+      return `<div class="hrow">${tagOf(p.track)} <span class="small${p.entry ? '' : ' muted'}">${label}</span></div>`;
+    }
+    return `<div class="hrow">${tagOf(p.track)} <b class="small">${esc(p.blk.subject)}</b> <span class="small muted">session ${p.blk.idx + 1}</span>
+      <ul class="hlist">${p.topics.map((x) => `<li>${mark(x)}<span>${esc(x.name)}${note(x)}</span></li>`).join('')}</ul></div>`;
+  }).join('');
+  const extra = r.extra.length ? `<div class="hrow"><span class="small"><b>Also done this day</b> (not planned for it)</span>
+    <ul class="hlist">${r.extra.map((x) => `<li><span class="hx ok">✓</span><span>${esc(x.name)}<span class="meta">${esc(TRACKS[x.track].name)}, session ${x.block + 1}</span></span></li>`).join('')}</ul></div>` : '';
+  const notes = r.entries.filter((e) => e.note).map((e) => `<div class="note">${tagOf(e.track)} ${esc(e.note)}</div>`).join('');
+  return `<div class="day${isToday ? ' is-today' : ''}"><div class="day-h"><span>${esc(fmt(r.d))}${dn >= 1 ? ` · Day ${dn}` : ''}</span>${badge}</div>
+    ${study.length || r.planned.length ? `<div class="small muted" style="margin:2px 0 4px">Planned</div>${plan}` : ''}${extra}${notes}</div>`;
+}
+VIEWS.history = () => {
+  const today = key(new Date());
+  if (today < S.start) return `<section><div class="card"><p class="muted" style="margin:0">History starts on ${esc(fmt(parse(S.start)))}.</p></div></section>`;
+  const days = [];
+  for (let d = parse(today); key(d) >= S.start && days.length < 400; d = addDays(d, -1)) days.push(dayReport(S, key(d)));
+  const past = days.filter((r) => r.k < today && r.total);
+  const full = past.filter((r) => r.sameDay === r.total).length, missed = past.filter((r) => !r.entries.length && !r.sameDay).length;
+  const tot = days.reduce((n, r) => n + r.total, 0), same = days.reduce((n, r) => n + r.sameDay, 0), later = days.reduce((n, r) => n + r.later, 0), open = days.filter((r) => r.k < today).reduce((n, r) => n + r.open, 0);
+  return `<section><div class="stats">
+      <div class="stat"><b>${same}/${tot}</b><span>topics on the day</span></div>
+      <div class="stat"><b>${later}</b><span>done later</span></div>
+      <div class="stat"><b>${open}</b><span>moved forward</span></div></div>
+    <p class="small muted" style="margin:10px 4px 0">${past.length ? `${full} of ${past.length} past study days fully done${missed ? `, ${missed} missed` : ''}. ` : ''}<span class="hx ok">✓</span> done that day · <span class="hx late">✓</span> done later · <span class="hx open">○</span> still to do. Nothing is ever lost: unfinished topics move to your next session.</p></section>
+    <section class="list">${days.map((r) => historyDay(r, today)).join('')}</section>`;
 };
 
 // ================= DOC pages =================
@@ -620,17 +689,18 @@ view.addEventListener('click', (ev) => {
     case 'log': {
       const t = d.t, note = ($('#note')?.value || '').trim();
       const c = STUDY.includes(t) ? current(S, t) : null;
+      let left = 0;
       commit((s) => {
-        let ticked = [];
+        let ticked = [], status = d.s;
         if (c?.blk) {
-          if (d.s === 'done') c.blk.topics.forEach((x) => { if (!s.ticks[x.id]) { s.ticks[x.id] = k; ticked.push(x.id); } });
           ticked = c.blk.topics.filter((x) => s.ticks[x.id] === k).map((x) => x.id);
+          left = c.blk.topics.filter((x) => !s.ticks[x.id]).length;
+          status = left ? 'partly' : 'done';
         }
-        const status = d.s === 'done' && c?.blk ? 'done' : d.s;
         s.log.push({ id: uid(), date: k, track: t, block: c ? c.idx : null, status, note, ticked, ts: Date.now() });
       });
       localStorage.removeItem(draftKey()); setT(null); ui.pick = null; ui.extra = false;
-      toast(d.s === 'done' ? `Win logged. ${streak(S, now)}-day streak.` : d.s === 'partly' ? 'Saved. Unticked topics stay next up.' : 'Logged. Streak kept.');
+      toast(c?.blk ? (left ? `Win logged. ${left} topic${left === 1 ? '' : 's'} moved to your next ${TRACKS[t].name} session.` : `Win logged. ${streak(S, now)}-day streak.`) : 'Logged. Streak kept.');
       break;
     }
     case 'undo': commit((s) => { s.log = s.log.filter((e) => e.id !== d.id); }, 'Removed'); break;

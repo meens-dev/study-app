@@ -147,6 +147,30 @@ export function project(S, from, days, today = new Date()) {
   return out;
 }
 
+// What a past (or today's) day planned, rebuilt from tick dates, and what happened to each topic.
+// A topic's tick date says when it was really done, so "done that day", "done later" and "still to do" are exact.
+export function dayReport(S, k) {
+  const d = parse(k), rot = rotation(S, d), entries = entriesOn(S, k);
+  const before = (id) => !!S.ticks[id] && S.ticks[id] < k;
+  const skip = (t, b) => { while (b < PLAN[t].length && topicIds(t, b).every(before)) b++; return b; };
+  const pos = {}; STUDY.forEach((t) => (pos[t] = skip(t, 0)));
+  const planned = rot.map((t) => {
+    if (!STUDY.includes(t)) return { track: t, entry: entries.find((e) => e.track === t) || null };
+    const b = pos[t], blk = block(t, b); pos[t] = skip(t, b + 1);
+    if (!blk) return { track: t };
+    const topics = blk.topics.filter((x) => !before(x.id)).map((x) => ({ ...x, done: S.ticks[x.id] || null }));
+    return { track: t, blk, topics };
+  });
+  const seen = new Set(planned.flatMap((p) => (p.topics || []).map((x) => x.id)));
+  const extra = Object.entries(S.ticks).filter(([id, v]) => v === k && !seen.has(id) && STUDY.includes(id.split('.')[0]))
+    .map(([id]) => topicById(id)).filter(Boolean);
+  const study = planned.flatMap((p) => p.topics || []);
+  const sameDay = study.filter((x) => x.done === k).length;
+  const restDay = rot.every((t) => t === 'flex');
+  return { k, d, planned, entries, extra, total: study.length, sameDay, later: study.filter((x) => x.done && x.done > k).length,
+    open: study.filter((x) => !x.done).length, restDay };
+}
+
 // When each remaining block is expected, and when each track finishes.
 export function forecast(S, today = new Date()) {
   const when = { dsa: {}, theory: {}, build: {} }, finish = {};

@@ -216,3 +216,13 @@ pre.code { background: #2b1d14; color: #f3e9de; border-radius: 12px; padding: 12
   .stamp.today { outline-color: var(--win); }
   .day.is-today { border-color: var(--win); box-shadow: 0 0 0 1px var(--win); }
 }
+/* history + carry-over */
+.left-box { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+.left-box .checklist { margin: 6px 0 0; }
+.hrow { padding: 6px 0; border-top: 1px solid var(--line); }
+.hrow:first-of-type { border-top: 0; }
+.hlist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.hlist li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; font-size: 14px; align-items: start; }
+.hlist .meta { display: block; font-size: 12px; color: var(--mute); }
+.hx { font-weight: 800; }
+.hx.ok { color: #19a463; } .hx.late { color: var(--win); } .hx.open { color: var(--mute); }
