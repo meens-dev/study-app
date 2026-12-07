@@ -14,7 +14,7 @@ setEdits(S.edits); syncLinked(S);
 const ui = {
   pick: null, extra: false, sched: 'week', subj: 'dsa', open: new Set(), edit: false,
   rev: 'study', scope: 'week', card: null, flip: false, sylTab: '1', sylOpen: null,
-  doc: null, revList: false, jobFilter: 'all', jobEdit: null, importArmed: false, syncCode: 'local', syncDetail: '',
+  doc: null, revList: false, projN: 1, ptab: 'steps', jobFilter: 'all', jobEdit: null, importArmed: false, syncCode: 'local', syncDetail: '',
 };
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -83,8 +83,8 @@ async function loadPacks() {
 function inline(s) {
   return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
 }
-function mdRender(md, docKey, tickable) {
-  const lines = md.split('\n'); let html = '', i = 0, h2 = '', h3 = '';
+function mdRender(md, docKey, tickable, h2init = '') {
+  const lines = md.split('\n'); let html = '', i = 0, h2 = h2init, h3 = '';
   const sect = [];
   while (i < lines.length) {
     const l = lines[i];
@@ -128,10 +128,10 @@ function mdRender(md, docKey, tickable) {
 const TITLES = {
   today: 'Today', schedule: 'Schedule', subjects: 'Subjects', revise: 'Revise', more: 'More', timetable: 'Timetable',
   alarms: 'Alarms', syllabus: 'Syllabus', guide: 'Study guide', projects: 'Projects', interview: 'Interview prep',
-  jobs: 'Job search', timeline: 'Timeline', history: 'History',
+  jobs: 'Job search', timeline: 'Timeline', history: 'History', project: 'Project',
 };
-const TAB_OF = { timetable: 'more', alarms: 'more', syllabus: 'more', guide: 'more', projects: 'more', interview: 'more', jobs: 'more', timeline: 'more', history: 'more' };
-const route = () => (TITLES[location.hash.slice(1)] ? location.hash.slice(1) : 'today');
+const TAB_OF = { timetable: 'more', alarms: 'more', syllabus: 'more', guide: 'more', projects: 'more', interview: 'more', jobs: 'more', timeline: 'more', history: 'more', project: 'more' };
+const route = () => { const h = location.hash.slice(1), m = h.match(/^project-(\d)$/); if (m) { ui.projN = +m[1]; return 'project'; } return TITLES[h] ? h : 'today'; };
 const VIEWS = {};
 function render() {
   const v = route(), now = new Date();
@@ -140,7 +140,7 @@ function render() {
   $('#topDate').textContent = fmt(now, { weekday: 'long', day: 'numeric', month: 'long' }) + (dn >= 1 ? ` · Day ${dn}` : '');
   const tab = TAB_OF[v] || v;
   document.querySelectorAll('.tabs a').forEach((a) => { if (a.dataset.v === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  const back = TAB_OF[v] ? `<a class="back" href="#more">‹ More</a>` : '';
+  const back = v === 'project' ? `<a class="back" href="#projects">‹ Projects</a>` : TAB_OF[v] ? `<a class="back" href="#more">‹ More</a>` : '';
   view.innerHTML = back + VIEWS[v]();
   if (v === 'today') tickTimer();
 }
@@ -170,7 +170,8 @@ function studyHero(t, slotNo, slotTotal, start) {
   if (!c.blk) return `<div class="hero"><span class="tag">${TRACKS[t].long}</span><h2>Every ${TRACKS[t].name} session is done.</h2>${switchChips(t)}</div>`;
   const b = c.blk, done = b.topics.filter((x) => S.ticks[x.id]).length;
   const last = c.last?.note ? `<div class="note on-hero">Last time: ${esc(c.last.note)}</div>` : '';
-  const syl = b.syl ? `<a class="hero-link" href="#syllabus" data-act="openSyl" data-code="${esc(b.syl)}">Syllabus ${esc(b.syl)} ›</a>` : '';
+  const pm = t === 'build' && b.subject.match(/^Project (\d)/);
+  const syl = pm ? `<a class="hero-link" href="#project-${pm[1]}">Open Project ${pm[1]}: features, steps, interview prep ›</a>` : b.syl ? `<a class="hero-link" href="#syllabus" data-act="openSyl" data-code="${esc(b.syl)}">Syllabus ${esc(b.syl)} ›</a>` : '';
   return `<div class="hero">
     <div class="row"><span class="tag">Session ${slotNo} of ${slotTotal}</span><span class="tag">${TRACKS[t].long}</span>${b.phase === 2 ? '<span class="tag">Months 5–8</span>' : ''}</div>
     <h2>${esc(b.subject)}</h2>
@@ -299,7 +300,8 @@ function dayCard(day) {
   const rows = day.slots.map((s, i) => {
     const time = S.times[s.slot ?? i] || S.times[0];
     const mark = s.entry ? (s.entry.status === 'partly' ? ' <span class="muted small">partly</span>' : ' <span class="ok">✓</span>') : '';
-    const what = s.blk ? `<b>${esc(s.blk.subject)}</b>${slotTopics(s)}`
+    const pm = s.track === 'build' && s.blk?.subject.match(/^Project (\d)/);
+    const what = s.blk ? `<b>${pm ? `<a href="#project-${pm[1]}">${esc(s.blk.subject)} ›</a>` : esc(s.blk.subject)}</b>${slotTopics(s)}`
       : `<b>${esc(TRACKS[s.track].long)}</b><p class="muted">${s.track === 'flex' ? 'Catch up or rest.' : 'Flashcards, explain 3 aloud, plan next week.'}</p>`;
     return `<div class="slot"><time>${s.entry ? '' : time}</time><div>${tagOf(s.track)}${mark}<div style="margin-top:4px">${what}</div></div></div>`;
   }).join('');
@@ -536,18 +538,154 @@ VIEWS.history = () => {
     <section class="list">${days.map((r) => historyDay(r, today)).join('')}</section>`;
 };
 
-// ================= DOC pages =================
+// ================= DOC pages: collapsible sections, no sideways scrolling =================
+function splitDoc(md) {
+  const top = { intro: [], secs: [] }; let cur = null, sub = null;
+  for (const l of md.split('\n')) {
+    if (/^# /.test(l)) continue;
+    if (/^## /.test(l)) { cur = { title: l.slice(3).trim(), intro: [], subs: [] }; top.secs.push(cur); sub = null; continue; }
+    if (/^### /.test(l) && cur) { sub = { title: l.slice(4).trim(), lines: [] }; cur.subs.push(sub); continue; }
+    (sub ? sub.lines : cur ? cur.intro : top.intro).push(l);
+  }
+  return top;
+}
+const docTickId = (docKey, h2, text) => `doc:${docKey}:${hash(h2 + '|' + text)}`;
+const tickIdsOf = (lines, docKey, h2) => lines.filter((l) => l.startsWith('- ')).map((l) => docTickId(docKey, h2, l.slice(2)));
+const progPill = (ids) => { if (!ids.length) return ''; const n = ids.filter((i) => S.ticks[i]).length; return `<span class="sec-prog${n === ids.length ? ' all' : ''}">${n}/${ids.length}</span>`; };
+function docSections(docKey, tickable, secs) {
+  const canTick = (h2) => tickable && !/^(How hiring works|Overview)/.test(h2);
+  const body = (lines, h2) => mdRender(lines.join('\n'), docKey, canTick(h2), h2).html;
+  return secs.map((s) => {
+    const sid = `${docKey}|${s.title}`, open = ui.open.has(sid);
+    const ids = canTick(s.title) ? [...tickIdsOf(s.intro, docKey, s.title), ...s.subs.flatMap((u) => tickIdsOf(u.lines, docKey, s.title))] : [];
+    let inner = '';
+    if (open) {
+      const intro = s.intro.some((l) => l.trim()) ? `<div class="md">${body(s.intro, s.title)}</div>` : '';
+      const subs = s.subs.map((u) => {
+        const uid = `${sid}|${u.title}`, uo = ui.open.has(uid) || s.subs.length === 1;
+        return `<details class="dsub" data-sec="${esc(uid)}"${uo ? ' open' : ''}><summary><span>${inline(u.title)}</span>${progPill(canTick(s.title) ? tickIdsOf(u.lines, docKey, s.title) : [])}</summary>${uo ? `<div class="md">${body(u.lines, s.title)}</div>` : ''}</details>`;
+      }).join('');
+      inner = `<div class="dsec-body">${intro}${subs}</div>`;
+    }
+    return `<details class="dsec" data-sec="${esc(sid)}"${open ? ' open' : ''}><summary><span class="dsec-t">${inline(s.title)}</span>${progPill(ids)}<span class="chev">›</span></summary>${inner}</details>`;
+  }).join('');
+}
 function docPage(docKey, tickable) {
-  const { html, sect } = mdRender(DOCS[docKey], docKey, tickable);
-  const ticks = tickable ? Object.keys(S.ticks).filter((k) => k.startsWith(`doc:${docKey}:`)).length : 0;
-  return `${sect.length > 2 ? `<section><div class="chips scroll">${sect.map(([id, t]) => `<button class="chip" data-act="jump" data-id="${id}">${esc(t.replace(/^Question bank: /, ''))}</button>`).join('')}</div></section>` : ''}
-    ${tickable ? `<p class="small muted" style="margin:0 4px 10px">${ticks} items ticked. Tick a question when you can answer it cleanly twice in a row.</p>` : ''}
-    <article class="md card">${html}</article>`;
+  const D = splitDoc(DOCS[docKey]);
+  const intro = D.intro.some((l) => l.trim()) ? `<article class="md card" style="margin-bottom:12px">${mdRender(D.intro.join('\n'), docKey, false).html}</article>` : '';
+  const anyOpen = D.secs.some((s) => ui.open.has(`${docKey}|${s.title}`));
+  return `<section><div class="spread" style="margin:0 4px 10px"><span class="small muted">${D.secs.length} sections. Tap one to open it.${tickable ? ' Tick items as you finish them.' : ''}</span>
+      ${anyOpen ? `<button class="btn mini-l" data-act="closeAll" data-doc="${docKey}">Close all</button>` : ''}</div>
+    ${intro}<div class="dsecs">${docSections(docKey, tickable, D.secs)}</div></section>`;
 }
 VIEWS.guide = () => docPage('guide', false);
-VIEWS.projects = () => docPage('projects', true);
 VIEWS.interview = () => docPage('interview', true);
 VIEWS.timeline = () => docPage('timeline', true);
+
+// ================= PROJECTS: a hub, and a page per project =================
+let PROJ = null;
+const cap = (x) => x ? x[0].toUpperCase() + x.slice(1) : x;
+const fmtY = (k) => { const d = parse(k); return fmt(d, d.getFullYear() === new Date().getFullYear() ? undefined : { day: 'numeric', month: 'short', year: 'numeric' }); };
+function projects() {
+  if (PROJ) return PROJ;
+  const D = splitDoc(DOCS.projects);
+  const ov = D.secs.find((s) => s.title === 'Overview');
+  const rows = ov.intro.filter((l) => /^\| \d/.test(l)).map((l) => l.slice(1, -1).split(' | ').map((c) => c.trim()));
+  const rules = ov.intro.filter((l) => /^\d+\. /.test(l)).map((l) => l.replace(/^\d+\. /, ''));
+  const list = D.secs.filter((s) => /^Project \d/.test(s.title)).map((s) => {
+    const n = +s.title.match(/^Project (\d)/)[1], all = s.intro.concat(...s.subs.map((u) => u.lines));
+    const field = (lab) => (all.find((x) => x.startsWith(`**${lab}:**`)) || '').replace(`**${lab}:**`, '').trim();
+    const sub = (t) => s.subs.find((u) => u.title === t)?.lines || [];
+    const row = rows.find((r) => r[0] === String(n)) || [];
+    return {
+      n, h2: s.title, name: s.title.replace(/^Project \d: /, '').replace(/ \(.*\)$/, ''), stretch: /stretch/i.test(s.title),
+      goal: cap(field('Goal')), proves: cap(field('What it proves')), tech: field('Tech'), hooks: field('Interview hooks'),
+      covers: row[3] || '', when: row[4] || '',
+      features: sub('Features').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)),
+      milestones: sub('Build steps').filter((l) => /^\d+\. /.test(l)).map((l) => l.replace(/^\d+\. /, '')),
+      blocks: PLAN.build.map((b, i) => (b.s === `Project ${n}` ? i : -1)).filter((i) => i >= 0),
+    };
+  });
+  const mini = D.secs.find((s) => /^Mini projects/.test(s.title));
+  const miniRows = (mini?.intro || []).filter((l) => l.startsWith('| ') && !/^\| (Subject|---)/.test(l)).map((l) => l.slice(1, -1).split(' | ').map((c) => c.trim()));
+  const present = D.secs.find((s) => /^How to present/.test(s.title));
+  return (PROJ = { list, rules, miniRows, miniTitle: mini?.title, present });
+}
+const SHIP = ['Public GitHub repo', 'README with an architecture diagram', 'Tests', 'CI on every push (GitHub Actions)', 'One measured number (accuracy, latency, cost or recall)', 'Live demo or a 2-minute video', 'LinkedIn post about one decision or problem'];
+function projStats(p) {
+  const ids = p.blocks.flatMap((b) => topicsOf('build', b).map((x) => x.id));
+  const done = ids.filter((i) => S.ticks[i]).length;
+  const next = p.blocks.find((b) => !topicsOf('build', b).every((x) => S.ticks[x.id]));
+  const when = next != null ? forecast(S).when.build[next] : null;
+  const ship = SHIP.filter((_, i) => S.ticks[`proj:${p.n}:ship:${i}`]).length;
+  const status = done === ids.length && ids.length ? (ship === SHIP.length ? 'Shipped' : 'Built, ship it') : done ? 'In progress' : 'Not started';
+  return { ids, done, total: ids.length, next, when, ship, status };
+}
+const statusTag = (st) => `<span class="tag" style="--c:${st === 'Shipped' ? 'var(--done)' : st === 'In progress' || st === 'Built, ship it' ? 'var(--pop)' : 'var(--mute)'}">${st}</span>`;
+VIEWS.projects = () => {
+  const P = projects();
+  const cards = P.list.map((p) => {
+    const st = projStats(p), pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+    return `<a class="card proj-card" href="#project-${p.n}">
+      <div class="spread"><span class="proj-n">Project ${p.n}</span><span class="row">${p.stretch ? '<span class="tag">Stretch</span>' : '<span class="tag" style="--c:var(--build)">Core</span>'}${statusTag(st.status)}</span></div>
+      <h3>${esc(p.name)}</h3><p class="small muted" style="margin:4px 0 10px">${esc(p.proves)}</p>
+      <div class="bar" style="--c:var(--build)"><i style="width:${pct}%"></i></div>
+      <div class="spread small" style="margin-top:8px"><span>${st.done}/${st.total} build steps${p.when ? ` · ${esc(p.when)}` : ''}</span><span class="muted">${st.when ? 'Next: ' + esc(fmtY(st.when)) : st.next == null && st.total ? 'All steps done' : ''}</span></div></a>`;
+  }).join('');
+  const miniIds = P.miniRows.map((r) => docTickId('projects', P.miniTitle, r[0]));
+  const mini = `<details class="dsec" data-sec="proj|mini"${ui.open.has('proj|mini') ? ' open' : ''}><summary><span class="dsec-t">Mini projects (1–3 days each)</span>${progPill(miniIds)}<span class="chev">›</span></summary>
+    ${ui.open.has('proj|mini') ? `<div class="dsec-body"><p class="small muted" style="margin:0 0 8px">Do one at the end of each syllabus subject. No polished README needed.</p><ul class="checklist">${P.miniRows.map((r, i) => {
+      const id = miniIds[i], on = !!S.ticks[id];
+      return `<li><button class="tk${on ? ' on' : ''}" data-act="tick" data-id="${esc(id)}" aria-label="Done">${on ? '✓' : ''}</button><span><b class="small">${inline(r[0])}</b><span class="meta">${inline(r[1])}</span></span></li>`;
+    }).join('')}</ul></div>` : ''}</details>`;
+  const rules = `<details class="dsec" data-sec="proj|rules"${ui.open.has('proj|rules') ? ' open' : ''}><summary><span class="dsec-t">Rules for every project</span><span class="chev">›</span></summary>
+    ${ui.open.has('proj|rules') ? `<div class="dsec-body md"><ol class="md-ol">${P.rules.map((r) => `<li>${inline(r)}</li>`).join('')}</ol></div>` : ''}</details>`;
+  return `<section><div class="card" style="margin-bottom:12px"><p class="small" style="margin:0">Your <b>Build</b> sessions in the schedule work through these projects in order. Tick steps in Today, or here on each project's page. Both stay in sync.</p></div>
+    <div class="list">${cards}</div></section>
+    <section><div class="dsecs">${rules}${mini}${P.present ? docSections('projects', false, [P.present]) : ''}</div></section>`;
+};
+VIEWS.project = () => {
+  const P = projects(), p = P.list.find((x) => x.n === ui.projN);
+  if (!p) return '<p class="hint">Project not found.</p>';
+  const st = projStats(p), tab = ui.ptab || 'steps';
+  const tabs = [['steps', 'Steps'], ['features', 'Features'], ['about', 'About'], ['present', 'Interview']].map(([v, l]) => `<button data-act="ptab" data-v="${v}" aria-pressed="${tab === v}">${l}</button>`).join('');
+  const featIds = p.features.map((f) => docTickId('projects', p.h2, f));
+  let body = '';
+  if (tab === 'steps') {
+    const sessions = p.blocks.map((b, k) => {
+      const blk = block('build', b), done = blk.topics.every((x) => S.ticks[x.id]), isNext = b === st.next, w = forecast(S).when.build[b];
+      const label = done ? '<span class="ok">Done ✓</span>' : isNext ? `<span class="tag" style="--c:var(--pop)">Next up${w ? ' · ' + esc(fmtY(w)) : ''}</span>` : w ? `<span class="small muted">${esc(fmtY(w))}</span>` : '';
+      return `<div class="card step${isNext ? ' is-next' : ''}${done ? ' is-done' : ''}"><div class="spread"><b class="small">Step ${k + 1} of ${p.blocks.length}</b>${label}</div>${topicList(blk.topics, `build.${b}`)}</div>`;
+    }).join('');
+    const shipIds = SHIP.map((_, i) => `proj:${p.n}:ship:${i}`);
+    body = `${p.milestones.length ? `<div class="card"><h3 style="margin:0 0 6px">Milestones</h3><ol class="md-ol small" style="margin:0">${p.milestones.map((m) => `<li>${inline(m)}</li>`).join('')}</ol></div>` : ''}
+      <div class="label" style="margin-top:14px">Build sessions (each is one 2-hour Build session)</div><div class="list">${sessions}</div>
+      <div class="card" style="margin-top:12px"><div class="spread"><h3 style="margin:0">Ship checklist</h3>${progPill(shipIds)}</div><p class="small muted" style="margin:4px 0 0">A project counts once it's public and someone can try it.</p>
+        <ul class="checklist">${SHIP.map((s, i) => { const id = shipIds[i], on = !!S.ticks[id]; return `<li><button class="tk${on ? ' on' : ''}" data-act="tick" data-id="${id}" aria-label="Done">${on ? '✓' : ''}</button><span class="${on ? 'struck' : ''}">${esc(s)}</span></li>`; }).join('')}</ul></div>`;
+  } else if (tab === 'features') {
+    body = p.features.length ? `<div class="card"><div class="spread"><h3 style="margin:0">Features</h3>${progPill(featIds)}</div><p class="small muted" style="margin:4px 0 0">Build the MVP ones first. Tick a feature when it works in the demo.</p>
+      <ul class="checklist">${p.features.map((f, i) => {
+        const id = featIds[i], on = !!S.ticks[id], m = f.match(/^(MVP|Stretch):\s*/i), kind = m ? m[1] : '';
+        return `<li><button class="tk${on ? ' on' : ''}" data-act="tick" data-id="${esc(id)}" aria-label="Done">${on ? '✓' : ''}</button><span>${kind ? `<span class="tag" style="--c:${/mvp/i.test(kind) ? 'var(--alert)' : 'var(--mute)'}">${esc(kind)}</span> ` : ''}<span class="${on ? 'struck' : ''}">${inline(cap(m ? f.slice(m[0].length) : f))}</span></span></li>`;
+      }).join('')}</ul></div>` : '<p class="hint">No feature list for this project yet.</p>';
+  } else if (tab === 'about') {
+    body = `<div class="card md">${p.goal ? `<h4>Goal</h4><p>${inline(p.goal)}</p>` : ''}${p.proves ? `<h4>What it proves</h4><p>${inline(p.proves)}</p>` : ''}
+      ${p.covers ? `<h4>Syllabus subjects it covers</h4><p>${inline(p.covers)}</p>` : ''}${p.when ? `<h4>When</h4><p>${inline(p.when)}</p>` : ''}
+      ${p.tech ? `<h4>Tech</h4><div class="chips wrap">${p.tech.replace(/\.$/, '').split(/,\s+(?![^()]*\))/).map((t) => `<span class="chip static">${inline(cap(t.trim()))}</span>`).join('')}</div>` : ''}</div>`;
+  } else {
+    const hooks = p.hooks.replace(/\.$/, '').split(/,\s+(?![^()]*\))/).map((h) => h.trim()).filter(Boolean);
+    const ids = hooks.map((_, i) => `proj:${p.n}:hook:${i}`);
+    body = `<div class="card"><div class="spread"><h3 style="margin:0">Be ready to explain</h3>${progPill(ids)}</div><p class="small muted" style="margin:4px 0 0">Interviewers ask about these. Tick one when you can explain it out loud in under 2 minutes.</p>
+      <ul class="checklist">${hooks.map((h, i) => { const id = ids[i], on = !!S.ticks[id]; return `<li><button class="tk${on ? ' on' : ''}" data-act="tick" data-id="${id}" aria-label="Done">${on ? '✓' : ''}</button><span>${inline(h[0].toUpperCase() + h.slice(1))}</span></li>`; }).join('')}</ul></div>
+      <div class="list" style="margin-top:12px"><a class="card spread linkcard" href="#interview"><span><b>Project deep dives</b><br><span class="small muted">Interview prep: 3-minute walkthrough and questions for every project</span></span><span>›</span></a>
+      <a class="card spread linkcard" href="#projects"><span><b>How to present projects</b><br><span class="small muted">README template, resume bullets, demo</span></span><span>›</span></a></div>`;
+  }
+  return `<section><div class="hero"><div class="row"><span class="tag">Project ${p.n}</span><span class="tag">${p.stretch ? 'Stretch' : 'Core'}</span>${p.when ? `<span class="tag">${esc(p.when)}</span>` : ''}</div>
+      <h2>${esc(p.name)}</h2><p class="sub">${st.done}/${st.total} build steps · ${st.status}</p>
+      <div class="bar" style="--c:#fff;background:#ffffff30"><i style="width:${st.total ? st.done / st.total * 100 : 0}%"></i></div></div></section>
+    <section><div class="seg">${tabs}</div></section><section>${body}</section>`;
+};
+
 
 // ================= JOBS =================
 const STATUSES = ['Wishlist', 'Applied', 'Online test', 'Interview', 'Offer', 'Rejected'];
@@ -763,6 +901,8 @@ view.addEventListener('click', (ev) => {
     case 'sylTab': ui.sylTab = d.v; ui.sylOpen = null; render(); break;
     case 'rag': commit((s) => { s.rag[d.code] = s.rag[d.code] === d.v ? undefined : d.v; }); break;
     case 'perDay': commit((s) => { s.perDay = Number(d.n); }, `${d.n} session${d.n > 1 ? 's' : ''} a day`); break;
+    case 'ptab': ui.ptab = d.v; render(); break;
+    case 'closeAll': [...ui.open].filter((x) => x.startsWith(d.doc + '|')).forEach((x) => ui.open.delete(x)); render(); break;
     case 'revList': ui.revList = d.v === '1'; render(); break;
     case 'revMode': ui.rev = d.v; ui.card = null; ui.practice = false; if (route() !== 'revise') { location.hash = 'revise'; } else render(); break;
     case 'scope': ui.scope = d.v; ui.card = null; render(); break;
@@ -817,7 +957,10 @@ view.addEventListener('input', (ev) => { if (ev.target.id === 'note') LSset(draf
 view.addEventListener('toggle', (ev) => {
   const t = ev.target;
   // only re-render when the state really changed (a re-rendered open <details> fires toggle again)
-  if (t.dataset?.g != null) {
+  if (t.dataset?.sec != null) {
+    const id = t.dataset.sec;
+    if (t.open && !ui.open.has(id)) { ui.open.add(id); render(); } else if (!t.open && ui.open.has(id)) { ui.open.delete(id); render(); }
+  } else if (t.dataset?.g != null) {
     const id = ui.subj + t.dataset.g;
     if (t.open && !ui.open.has(id)) { ui.open.add(id); render(); } else if (!t.open && ui.open.has(id)) ui.open.delete(id);
   } else if (t.dataset?.syl != null) {

@@ -1,6 +1,6 @@
 // Offline support: keeps the app's files on the phone. Bump VERSION when you
 // deploy changes so phones pick up the new files.
-const VERSION = 'study-v10';
+const VERSION = 'study-v11';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './logic.js', './plan.js', './links.js', './store.js',
   './firebase-config.js', './docs.js', './syllabus.js', './revision/index.json', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png',
