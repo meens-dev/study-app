@@ -39,7 +39,8 @@
      "q": "Your code fails a hidden test case. What do you do?",
      "a": "Re-read the constraints, list edge cases I may have missed (empty, one element, negatives, overflow, duplicates), dry-run the likely ones, and check loop bounds for off-by-one errors."
     }
-   ]
+   ],
+   "code": "# Dry run by hand first, then let asserts check your edge cases.\ndef max_of(nums):\n    if not nums:                 # edge case: empty input\n        return None\n    best = nums[0]\n    for x in nums[1:]:\n        # print(x, best)         # debug: show the state each loop\n        if x > best:\n            best = x\n    return best\n\nassert max_of([3, 7, 2]) == 7    # normal case\nassert max_of([5]) == 5          # one element\nassert max_of([]) is None        # empty\nassert max_of([-4, -2]) == -2    # all negative"
   },
   "dsa.0.1": {
    "facts": [
@@ -114,7 +115,8 @@
    "qa": [
     {
      "q": "Count the digits of an integer. Walk me through edge cases.",
-     "a": "Take abs(n) to handle negatives; if n is 0 return 1; otherwise loop: increment a counter and do n //= 10 until n is 0. O(log n) time, O(1) space."
+     "a": "Take the absolute value so negatives work, and return 1 for 0. Otherwise drop the last digit with // 10 and count until nothing is left. O(log n) time, O(1) space.",
+     "code": "def count_digits(n):\n    n = abs(n)\n    if n == 0:\n        return 1\n    count = 0\n    while n > 0:\n        n //= 10\n        count += 1\n    return count"
     }
    ],
    "code": "def count_digits(n):\n    n = abs(n)\n    if n == 0:\n        return 1\n    count = 0\n    while n > 0:\n        n //= 10\n        count += 1\n    return count"
@@ -147,7 +149,8 @@
    "qa": [
     {
      "q": "Reverse an integer, handling negatives and 32-bit overflow.",
-     "a": "Store the sign, work on abs(x), build rev digit by digit, re-apply the sign, and return 0 if rev is outside [-2^31, 2^31-1]. O(log n) time."
+     "a": "Save the sign, reverse the absolute value digit by digit, put the sign back, and return 0 if the result is outside the 32-bit range. O(log n) time.",
+     "code": "def reverse(x):\n    sign = -1 if x < 0 else 1\n    x, rev = abs(x), 0\n    while x > 0:\n        rev = rev * 10 + x % 10\n        x //= 10\n    rev *= sign\n    return rev if -2**31 <= rev <= 2**31 - 1 else 0"
     }
    ],
    "code": "def reverse(n):\n    sign = -1 if n < 0 else 1\n    n, rev = abs(n), 0\n    while n > 0:\n        rev = rev * 10 + n % 10\n        n //= 10\n    return sign * rev"
@@ -180,7 +183,8 @@
    "qa": [
     {
      "q": "Check if an integer is a palindrome without converting it to a string.",
-     "a": "If x < 0 or (x % 10 == 0 and x != 0), return False. Build the reversed second half until it is greater than or equal to the remaining first half, then compare (for odd length, drop the middle digit with rev // 10)."
+     "a": "Negatives and numbers ending in 0 (except 0) are not palindromes. Reverse only the second half until it reaches the first half, then compare. For odd lengths, drop the middle digit with rev // 10.",
+     "code": "def is_palindrome(x):\n    if x < 0 or (x % 10 == 0 and x != 0):\n        return False\n    rev = 0\n    while x > rev:\n        rev = rev * 10 + x % 10\n        x //= 10\n    return x == rev or x == rev // 10"
     }
    ],
    "code": "def is_palindrome(x):\n    if x < 0 or (x % 10 == 0 and x != 0):\n        return False\n    rev = 0\n    while x > rev:\n        rev = rev * 10 + x % 10\n        x //= 10\n    return x == rev or x == rev // 10"
@@ -213,7 +217,8 @@
    "qa": [
     {
      "q": "Find the GCD of two numbers efficiently.",
-     "a": "Use Euclid: while b: a, b = b, a % b; return a. Each step shrinks the numbers at least as fast as the Fibonacci sequence grows, giving O(log min(a, b))."
+     "a": "Use Euclid's algorithm: replace (a, b) with (b, a mod b) until b is 0. The numbers shrink at least as fast as Fibonacci numbers grow, so it takes O(log min(a, b)).",
+     "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a"
     }
    ],
    "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a"
@@ -242,7 +247,8 @@
    "qa": [
     {
      "q": "How would you compute the LCM of a list of numbers?",
-     "a": "Fold over the list: result = lcm(result, x) for each x, using lcm(a, b) = a // gcd(a, b) * b."
+     "a": "Fold over the list, combining two numbers at a time with lcm(a, b) = a // gcd(a, b) * b. Dividing before multiplying keeps the numbers small.",
+     "code": "from math import gcd\nfrom functools import reduce\n\ndef lcm(a, b):\n    return a // gcd(a, b) * b\n\ndef lcm_list(nums):\n    return reduce(lcm, nums)"
     }
    ],
    "code": "from math import gcd\ndef lcm(a, b):\n    return a // gcd(a, b) * b"
@@ -271,7 +277,8 @@
    "qa": [
     {
      "q": "Check whether n is an Armstrong number.",
-     "a": "Count digits k, loop over digits with % 10 and // 10 adding digit**k, compare the sum with the original n."
+     "a": "Count the digits k, add each digit raised to the power k, and compare the total with the original number.",
+     "code": "def is_armstrong(n):\n    k = len(str(n))\n    total, x = 0, n\n    while x > 0:\n        total += (x % 10) ** k\n        x //= 10\n    return total == n"
     }
    ],
    "code": "def is_armstrong(n):\n    k = len(str(n))\n    total, x = 0, n\n    while x > 0:\n        total += (x % 10) ** k\n        x //= 10\n    return total == n"
@@ -300,7 +307,8 @@
    "qa": [
     {
      "q": "Print all divisors of n in sorted order efficiently.",
-     "a": "Loop i from 1 while i*i <= n; if n % i == 0 add i to \"small\" and n//i to \"large\" (unless equal); return small + reversed(large). O(sqrt n)."
+     "a": "Check i only while i * i <= n. Each hit gives two divisors, i and n // i (once if they are equal). Collect the small ones in order and the large ones in reverse. O(sqrt n).",
+     "code": "def divisors(n):\n    small, large = [], []\n    i = 1\n    while i * i <= n:\n        if n % i == 0:\n            small.append(i)\n            if i != n // i:\n                large.append(n // i)\n        i += 1\n    return small + large[::-1]"
     }
    ],
    "code": "def divisors(n):\n    small, large = [], []\n    i = 1\n    while i * i <= n:\n        if n % i == 0:\n            small.append(i)\n            if i != n // i:\n                large.append(n // i)\n        i += 1\n    return small + large[::-1]"
@@ -333,7 +341,8 @@
    "qa": [
     {
      "q": "Check whether a number is prime. Then: how would you find all primes below 10^6?",
-     "a": "Trial division up to sqrt(n), O(sqrt n). For all primes below 10^6 use the Sieve of Eratosthenes: mark multiples of each prime starting from p*p, O(n log log n)."
+     "a": "For one number, try divisors up to sqrt(n): O(sqrt n). For every prime below 10^6, use the Sieve of Eratosthenes: cross out multiples of each prime, starting from p * p. O(n log log n).",
+     "code": "def is_prime(n):\n    if n < 2:\n        return False\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 1\n    return True\n\ndef primes_below(n):\n    is_p = [True] * n\n    is_p[0:2] = [False, False]\n    p = 2\n    while p * p < n:\n        if is_p[p]:\n            for m in range(p * p, n, p):\n                is_p[m] = False\n        p += 1\n    return [i for i, ok in enumerate(is_p) if ok]"
     }
    ],
    "code": "def is_prime(n):\n    if n < 2:\n        return False\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 1\n    return True"
@@ -360,7 +369,8 @@
    "qa": [
     {
      "q": "Find the sum of digits of n, then the digital root.",
-     "a": "Loop with % 10 and // 10 to sum digits. For the digital root either repeat until the sum is one digit, or use 1 + (n-1) % 9 for n > 0 (0 for n = 0)."
+     "a": "Sum the digits with % 10 and // 10. For the digital root, repeat until one digit is left, or use the shortcut 1 + (n - 1) % 9 for n > 0.",
+     "code": "def digit_sum(n):\n    n, s = abs(n), 0\n    while n:\n        s += n % 10\n        n //= 10\n    return s\n\ndef digital_root(n):\n    return 0 if n == 0 else 1 + (n - 1) % 9"
     }
    ],
    "code": "def digit_sum(n):\n    n, s = abs(n), 0\n    while n:\n        s += n % 10\n        n //= 10\n    return s"
@@ -389,7 +399,8 @@
    "qa": [
     {
      "q": "Write factorial iteratively and recursively. Which is better here?",
-     "a": "Iterative is better: same O(n) time but O(1) space and no recursion-depth limit. Recursive is shorter: return 1 if n <= 1 else n * fact(n-1)."
+     "a": "Iterative is better here: the same O(n) time but O(1) space and no recursion limit. Recursive is shorter but uses O(n) stack space.",
+     "code": "def fact_iter(n):\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result\n\ndef fact_rec(n):\n    return 1 if n <= 1 else n * fact_rec(n - 1)"
     }
    ],
    "code": "def fact(n):\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result"
@@ -418,7 +429,8 @@
    "qa": [
     {
      "q": "Compute the nth Fibonacci number efficiently.",
-     "a": "Keep two variables a, b = 0, 1 and update a, b = b, a + b n times; return a. O(n) time, O(1) space."
+     "a": "Keep only the last two numbers and move them forward n times. O(n) time, O(1) space.",
+     "code": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
     }
    ],
    "code": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
@@ -447,7 +459,8 @@
    "qa": [
     {
      "q": "Implement pow(x, n) for integer n, including negatives.",
-     "a": "If n < 0, set x = 1/x and n = -n. Then result = 1; while n: if n & 1: result *= x; x *= x; n >>= 1. O(log n)."
+     "a": "For a negative n, flip x to 1 / x and make n positive. Then square x and halve n each step, multiplying the result in when the current bit of n is 1. O(log n).",
+     "code": "def power(x, n):\n    if n < 0:\n        x, n = 1 / x, -n\n    result = 1\n    while n:\n        if n & 1:\n            result *= x\n        x *= x\n        n >>= 1\n    return result"
     }
    ],
    "code": "def power(x, n):\n    if n < 0:\n        x, n = 1 / x, -n\n    result = 1\n    while n:\n        if n & 1:\n            result *= x\n        x *= x\n        n >>= 1\n    return result"
@@ -476,7 +489,8 @@
    "qa": [
     {
      "q": "Check if n is a perfect number.",
-     "a": "If n < 2 return False. total = 1; loop i from 2 while i*i <= n, adding i and n//i when i divides n (once if equal). Return total == n."
+     "a": "Numbers below 2 are not perfect. Start the total at 1, add each divisor pair i and n // i (once if equal) up to sqrt(n), and check the total equals n. O(sqrt n).",
+     "code": "def is_perfect(n):\n    if n < 2:\n        return False\n    total, i = 1, 2\n    while i * i <= n:\n        if n % i == 0:\n            total += i\n            if i != n // i:\n                total += n // i\n        i += 1\n    return total == n"
     }
    ],
    "code": "def is_perfect(n):\n    if n < 2:\n        return False\n    total, i = 1, 2\n    while i * i <= n:\n        if n % i == 0:\n            total += i\n            if i != n // i:\n                total += n // i\n        i += 1\n    return total == n"
@@ -519,7 +533,8 @@
     },
     {
      "q": "How would you make a custom class iterable?",
-     "a": "Implement __iter__ returning an iterator (often via a generator with yield), or implement __getitem__ with integer indexes so Python falls back to the sequence protocol."
+     "a": "Give the class an __iter__ method that returns an iterator. Writing __iter__ as a generator with yield is the simplest way.",
+     "code": "class Countdown:\n    def __init__(self, start):\n        self.start = start\n\n    def __iter__(self):\n        n = self.start\n        while n > 0:\n            yield n\n            n -= 1"
     }
    ],
    "code": "class Deck:\n    def __init__(self, cards):\n        self._cards = list(cards)\n    def __len__(self):\n        return len(self._cards)\n    def __getitem__(self, i):      # enables d[0], slicing and iteration\n        return self._cards[i]\n    def __repr__(self):\n        return f\"Deck({self._cards!r})\""
@@ -644,7 +659,8 @@
    "qa": [
     {
      "q": "Explain mutability with an example of a bug it causes.",
-     "a": "Lists are mutable, so if two names point to one list, changing it through one name changes what the other sees. The mutable default argument bug is the common example: the default list persists between calls."
+     "a": "If two names point to one list, changing it through one name changes what the other sees. The classic bug is a mutable default argument: the default list is made once and shared by every call.",
+     "code": "def add_bad(item, bucket=[]):      # bug: one list shared by all calls\n    bucket.append(item)\n    return bucket\n\ndef add_good(item, bucket=None):   # fix: make a new list each call\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket"
     },
     {
      "q": "How does Python manage memory?",
@@ -683,7 +699,8 @@
    "qa": [
     {
      "q": "Give an example where passing a function as an argument is useful.",
-     "a": "sorted with a key function, or a retry helper that takes the function to retry. It separates \"what to do\" from \"how to repeat or order it\"."
+     "a": "sorted takes a key function, and a retry helper can take the function to retry. Passing functions separates what to do from how to order or repeat it.",
+     "code": "import time\n\npeople = [(\"Asha\", 31), (\"Ravi\", 24)]\nby_age = sorted(people, key=lambda p: p[1])\n\ndef retry(fn, times=3, wait=0.0):\n    for attempt in range(times):\n        try:\n            return fn()\n        except Exception:\n            if attempt == times - 1:\n                raise\n            time.sleep(wait)"
     }
    ],
    "code": "from functools import partial\ndef power(base, exp): return base ** exp\nsquare = partial(power, exp=2)\nnames = sorted([\"bob\", \"Al\", \"cy\"], key=str.lower)"
@@ -722,11 +739,13 @@
    "qa": [
     {
      "q": "Write a decorator that times a function.",
-     "a": "Define timed(fn) with an inner wrapper(*args, **kwargs) that records time.perf_counter() before and after calling fn, prints the difference, and returns the result. Decorate the wrapper with @functools.wraps(fn)."
+     "a": "The decorator takes a function and returns a wrapper. The wrapper notes the time before and after calling the function, prints the difference and returns the result. functools.wraps keeps the original name and docstring.",
+     "code": "import time, functools\n\ndef timed(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        t0 = time.perf_counter()\n        result = fn(*args, **kwargs)\n        print(f\"{fn.__name__} took {time.perf_counter() - t0:.4f}s\")\n        return result\n    return wrapper\n\n@timed\ndef slow_sum(n):\n    return sum(range(n))"
     },
     {
      "q": "Explain closures and nonlocal with a counter example.",
-     "a": "make_counter defines count = 0 and an inner increment() that declares nonlocal count, adds 1 and returns it. Each counter returned keeps its own count, because the inner function closes over that variable."
+     "a": "The inner function keeps access to count after make_counter returns; that is a closure. nonlocal lets it change count instead of making a new local variable. Each counter keeps its own count.",
+     "code": "def make_counter():\n    count = 0\n    def increment():\n        nonlocal count\n        count += 1\n        return count\n    return increment"
     }
    ],
    "code": "import time, functools\ndef timed(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        t0 = time.perf_counter()\n        result = fn(*args, **kwargs)\n        print(f\"{fn.__name__}: {time.perf_counter() - t0:.4f}s\")\n        return result\n    return wrapper\n\ndef make_counter():\n    count = 0\n    def inc():\n        nonlocal count\n        count += 1\n        return count\n    return inc"
@@ -761,7 +780,8 @@
    "qa": [
     {
      "q": "How do you implement encapsulation in Python?",
-     "a": "Mark internals with _ by convention, expose a clean interface, and use @property for controlled access with validation. Python has no true private members; __name only mangles the name."
+     "a": "Mark internals with a leading underscore, expose a small public interface, and use @property to control access and validate values. Python has no true private members.",
+     "code": "class Account:\n    def __init__(self, balance):\n        self._balance = balance          # internal by convention\n\n    @property\n    def balance(self):\n        return self._balance\n\n    @balance.setter\n    def balance(self, value):\n        if value < 0:\n            raise ValueError(\"balance cannot be negative\")\n        self._balance = value"
     }
    ],
    "code": "from dataclasses import dataclass\n@dataclass\nclass Point:\n    x: float\n    y: float\n    @property\n    def norm(self):\n        return (self.x ** 2 + self.y ** 2) ** 0.5\n    @classmethod\n    def origin(cls):\n        return cls(0, 0)"
@@ -791,7 +811,8 @@
    "qa": [
     {
      "q": "How would you define an interface in Python?",
-     "a": "With an abc.ABC and @abstractmethod for runtime enforcement, or with typing.Protocol so any class with the right methods satisfies it for static type checking."
+     "a": "Use abc.ABC with @abstractmethod to force subclasses to implement methods at runtime, or typing.Protocol so any class with the right methods passes a type checker.",
+     "code": "from abc import ABC, abstractmethod\nfrom typing import Protocol\n\nclass Storage(ABC):\n    @abstractmethod\n    def save(self, key, data): ...\n\nclass Saver(Protocol):\n    def save(self, key, data): ...\n\nclass MemoryStorage(Storage):\n    def __init__(self):\n        self.items = {}\n    def save(self, key, data):\n        self.items[key] = data"
     }
    ],
    "code": "from abc import ABC, abstractmethod\nclass Storage(ABC):\n    @abstractmethod\n    def save(self, key, data): ...\n\nclass DiskStorage(Storage):\n    def save(self, key, data):\n        print(\"saved\", key)"
@@ -825,7 +846,8 @@
    "qa": [
     {
      "q": "Explain how super() works with multiple inheritance.",
-     "a": "super() returns a proxy for the next class in the instance's MRO, not the literal parent. If every class calls super(), each method in the chain runs once, in MRO order."
+     "a": "super() calls the next class in the MRO, not always the direct parent. If every class calls super(), each method in the chain runs exactly once, in MRO order.",
+     "code": "class A:\n    def hello(self):\n        return \"A\"\n\nclass B(A):\n    def hello(self):\n        return \"B>\" + super().hello()\n\nclass C(A):\n    def hello(self):\n        return \"C>\" + super().hello()\n\nclass D(B, C):\n    pass\n\nprint(D().hello())   # B>C>A\nprint([k.__name__ for k in D.__mro__])   # D, B, C, A, object"
     }
    ],
    "code": "class A:\n    def hello(self): return \"A\"\nclass B(A):\n    def hello(self): return \"B>\" + super().hello()\nclass C(A):\n    def hello(self): return \"C>\" + super().hello()\nclass D(B, C): pass\nprint(D().hello())   # B>C>A\nprint(D.__mro__)"
@@ -860,7 +882,8 @@
    "qa": [
     {
      "q": "Write a generator that yields the Fibonacci numbers lazily, and explain why it is memory-efficient.",
-     "a": "def fib(): a, b = 0, 1; while True: yield a; a, b = b, a + b. Use itertools.islice(fib(), 10) to take some. Only two numbers are kept in memory at any time."
+     "a": "The generator pauses at each yield and only ever keeps two numbers in memory, so it can run forever. Use itertools.islice to take as many as you need.",
+     "code": "from itertools import islice\n\ndef fib():\n    a, b = 0, 1\n    while True:\n        yield a\n        a, b = b, a + b\n\nfirst_ten = list(islice(fib(), 10))   # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]"
     }
    ],
    "code": "def read_lines(path):\n    with open(path) as f:\n        for line in f:          # file objects are lazy iterators\n            yield line.rstrip()\n\nfrom itertools import islice\ndef fib():\n    a, b = 0, 1\n    while True:\n        yield a\n        a, b = b, a + b\nprint(list(islice(fib(), 10)))"
@@ -887,7 +910,8 @@
      "q": "How do you track your learning?",
      "a": "A public study repo with solutions and notes, a DSA log with patterns and revisit dates, and spaced revision of short notes. It shows consistency through the commit history."
     }
-   ]
+   ],
+   "code": "# A DSA log you can keep as a CSV in your study repo.\nimport csv\nfrom datetime import date, timedelta\n\nFIELDS = [\"problem\", \"pattern\", \"difficulty\", \"solved_alone\", \"revisit\", \"insight\"]\n\ndef log_problem(path, problem, pattern, difficulty, solved_alone, insight):\n    revisit = date.today() + timedelta(days=7 if solved_alone == \"yes\" else 2)\n    with open(path, \"a\", newline=\"\") as f:\n        w = csv.DictWriter(f, fieldnames=FIELDS)\n        if f.tell() == 0:\n            w.writeheader()\n        w.writerow(dict(problem=problem, pattern=pattern, difficulty=difficulty,\n                        solved_alone=solved_alone, revisit=revisit, insight=insight))"
   },
   "build.1.0": {
    "facts": [
@@ -915,7 +939,8 @@
      "q": "Walk me through how your attendance system recognises a person.",
      "a": "The camera frame goes through a face detector that returns bounding boxes and landmarks; each face is aligned and passed to an ArcFace model that outputs an embedding; that embedding is compared with enrolled embeddings using cosine similarity, and the best match above a tuned threshold is accepted."
     }
-   ]
+   ],
+   "code": "# Detect faces and get their embeddings with InsightFace.\nimport cv2\nfrom insightface.app import FaceAnalysis\n\napp = FaceAnalysis(name=\"buffalo_l\")      # detector + ArcFace recogniser\napp.prepare(ctx_id=-1)                     # -1 = CPU\n\nimg = cv2.imread(\"sample.jpg\")             # a public sample image\nfor face in app.get(img):\n    print(face.bbox, face.det_score)       # where the face is, how sure\n    emb = face.normed_embedding            # 512 numbers, length 1"
   },
   "build.2.0": {
    "facts": [
@@ -947,5 +972,6 @@
    "code": "import numpy as np\ndef normalise(v):\n    return v / np.linalg.norm(v, axis=-1, keepdims=True)\nE = normalise(enrolled)        # shape (people, 512)\nq = normalise(query)           # shape (512,)\nscores = E @ q                 # cosine similarities\nbest = scores.argmax()\nmatch = best if scores[best] > 0.4 else None"
   }
  },
- "noteFixes": []
+ "noteFixes": [],
+ "codeLanguage": "python"
 }

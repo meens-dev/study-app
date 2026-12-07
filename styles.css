@@ -230,3 +230,17 @@ pre.code { background: #2b1d14; color: #f3e9de; border-radius: 12px; padding: 12
 .day.is-today { border-color: var(--pop) !important; box-shadow: 0 0 0 1px var(--pop) !important; }
 .struck { text-decoration-color: var(--done); }
 .hero .tk.on { box-shadow: 0 0 0 2px #ffffff55; }
+/* python code blocks */
+.pyblock { margin: 8px 0; border-radius: 12px; overflow: hidden; background: #2b1d14; }
+.pyblock .py-h { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #f3c98b; background: #3a281c; letter-spacing: .03em; }
+.pyblock pre.code { margin: 0; border-radius: 0; }
+.btn.mini { padding: 3px 10px; min-height: 0; font-size: 12px; background: transparent; color: #f3e9de; border-color: #ffffff40; }
+.py-k { color: #ff8f7a; font-weight: 700; } .py-s { color: #9fd89a; } .py-c { color: #a8927f; font-style: italic; }
+.py-n { color: #f3c98b; } .py-b { color: #7fd1c7; } .py-d { color: #e7a0d0; }
+/* question list */
+.qgroup { margin-bottom: 10px; }
+.qlist { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 8px; }
+.qlist summary { cursor: pointer; font-weight: 600; list-style: none; }
+.qlist summary::-webkit-details-marker { display: none; }
+.qlist details[open] summary { color: var(--pop); }
+.qlist .note { margin-top: 6px; }

@@ -13,7 +13,7 @@ let S = migrate(store.loadLocal());
 const ui = {
   pick: null, extra: false, sched: 'week', subj: 'dsa', open: new Set(), edit: false,
   rev: 'study', scope: 'week', card: null, flip: false, sylTab: '1', sylOpen: null,
-  doc: null, jobFilter: 'all', jobEdit: null, importArmed: false, syncCode: 'local', syncDetail: '',
+  doc: null, revList: false, jobFilter: 'all', jobEdit: null, importArmed: false, syncCode: 'local', syncDetail: '',
 };
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -377,6 +377,25 @@ VIEWS.syllabus = () => {
 };
 
 // ================= REVISE =================
+const PY_KW = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+const PY_FN = new Set('print len range abs sum min max sorted list dict set tuple str int float enumerate zip map filter isinstance super open next iter reversed any all round'.split(' '));
+function pyHighlight(code) {
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|[rbfu]?"(?:\\.|[^"\\\n])*"|[rbfu]?'(?:\\.|[^'\\\n])*')|(@[A-Za-z_][\w.]*)|\b(\d+(?:\.\d+)?(?:e-?\d+)?)\b|\b([A-Za-z_]\w*)\b/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index)); last = re.lastIndex;
+    const [t, com, str, dec, num, word] = m;
+    if (com) out += `<span class="py-c">${esc(t)}</span>`;
+    else if (str) out += `<span class="py-s">${esc(t)}</span>`;
+    else if (dec) out += `<span class="py-d">${esc(t)}</span>`;
+    else if (num) out += `<span class="py-n">${esc(t)}</span>`;
+    else if (PY_KW.has(word)) out += `<span class="py-k">${esc(t)}</span>`;
+    else if (PY_FN.has(word) || /^(self|cls)$/.test(word)) out += `<span class="py-b">${esc(t)}</span>`;
+    else out += esc(t);
+  }
+  return out + esc(code.slice(last));
+}
+const pyBlock = (code) => `<div class="pyblock"><div class="py-h"><span>Python</span><button class="btn mini" data-act="copy" data-text="${esc(code)}">Copy</button></div><pre class="code">${pyHighlight(code)}</pre></div>`;
 function scopeTopics() {
   const ids = new Set(), now = new Date();
   if (ui.scope === 'studied' || ui.scope === 'week') {
@@ -392,7 +411,7 @@ function deck(kind) {
   scopeTopics().forEach((id) => {
     const p = PACKS.topics[id]; if (!p) return;
     const name = topicById(id)?.name || id;
-    (kind === 'cards' ? p.cards : p.qa || []).forEach((c, i) => out.push({ ck: `${kind === 'cards' ? 'c' : 'q'}:${id}:${i}`, topic: name, track: id.split('.')[0], q: c.q, a: c.a }));
+    (kind === 'cards' ? p.cards : p.qa || []).forEach((c, i) => out.push({ ck: `${kind === 'cards' ? 'c' : 'q'}:${id}:${i}`, topic: name, track: id.split('.')[0], q: c.q, a: c.a, code: c.code || '' }));
   });
   if (kind === 'cards') S.log.filter((e) => e.note && STUDY.includes(e.track)).forEach((e) => out.push({ ck: `n:${e.id}`, topic: 'Your note', track: e.track, q: 'Explain: ' + entryTitle(e), a: e.note }));
   return out;
@@ -403,6 +422,7 @@ function pickCard(list) {
   pool.sort((a, b) => ((S.cards[a.ck]?.box || 0) - (S.cards[b.ck]?.box || 0)) || (Math.random() - 0.5));
   return pool[0] || null;
 }
+const viewSwitch = () => `<div class="seg" style="margin-bottom:12px"><button data-act="revList" data-v="0" aria-pressed="${!ui.revList}">One at a time</button><button data-act="revList" data-v="1" aria-pressed="${ui.revList}">See all as a list</button></div>`;
 VIEWS.revise = () => {
   const modes = [['study', 'Study'], ['cards', 'Flashcards'], ['qa', 'Q&A'], ['notes', 'My notes']].map(([v, l]) => `<button data-act="revMode" data-v="${v}" aria-pressed="${ui.rev === v}">${l}</button>`).join('');
   const scopes = [['week', 'This week'], ['studied', 'Everything I studied'], ['all', 'All packs']].map(([v, l]) => `<button class="chip" data-act="scope" data-v="${v}" aria-pressed="${ui.scope === v}">${l}</button>`).join('');
@@ -416,20 +436,27 @@ VIEWS.revise = () => {
         ${fixes.map((f) => `<div class="fix"><b>Correction to your note:</b> ${esc(f.fix)}</div>`).join('')}
         <h4>Key facts</h4><ul class="md-ul">${p.facts.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
         <h4>Revision points</h4><ul class="md-ul">${p.points.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
-        ${p.code ? `<h4>Code</h4><pre class="code">${esc(p.code)}</pre>` : ''}
+        ${p.code ? `<h4>Code</h4>${pyBlock(p.code)}` : ''}
         <p class="small muted">${p.cards.length} flashcards · ${(p.qa || []).length} interview questions</p></div></details>`;
     }).join('') : `<p class="hint">Nothing here yet for this filter. Packs cover topics you've studied or are about to study; try "All packs".</p>`;
+  } else if ((ui.rev === 'cards' || ui.rev === 'qa') && ui.revList) {
+    const list = deck(ui.rev), groups = [];
+    list.forEach((c) => { let g = groups[groups.length - 1]; if (!g || g.topic !== c.topic) groups.push((g = { topic: c.topic, track: c.track, items: [] })); g.items.push(c); });
+    let n = 0;
+    body = viewSwitch() + (!list.length ? `<p class="hint">No ${ui.rev === 'qa' ? 'questions' : 'cards'} for this filter yet. Try "All packs".</p>`
+      : `<p class="small muted" style="margin:0 4px 10px">${list.length} ${ui.rev === 'qa' ? 'questions' : 'cards'}. Tap one to see the answer.</p>` + groups.map((g) => `<div class="card qgroup"><div class="row">${tagOf(g.track)}<b class="small">${esc(g.topic)}</b></div>
+        <ol class="qlist">${g.items.map((c) => `<li value="${++n}"><details><summary>${inline(c.q)}</summary><div class="note">${inline(c.a)}</div>${c.code ? pyBlock(c.code) : ''}</details></li>`).join('')}</ol></div>`).join(''));
   } else if (ui.rev === 'cards' || ui.rev === 'qa') {
     const list = deck(ui.rev), dueN = list.filter((c) => isDue(S, c.ck)).length;
     if (!ui.card || !list.find((c) => c.ck === ui.card)) { const c = ui.practice ? list[Math.floor(Math.random() * list.length)] : pickCard(list); ui.card = c?.ck || null; ui.flip = false; }
     const c = list.find((x) => x.ck === ui.card);
-    body = !list.length ? `<p class="hint">No ${ui.rev === 'qa' ? 'questions' : 'cards'} for this filter yet. Try "All packs".</p>`
+    body = viewSwitch() + (!list.length ? `<p class="hint">No ${ui.rev === 'qa' ? 'questions' : 'cards'} for this filter yet. Try "All packs".</p>`
       : !c ? `<div class="card won"><div class="big">0 due</div><h3>All caught up.</h3><p class="muted small">${list.length} in this deck. Cards come back on a schedule: 1, 2, 4, 8 and 16 days.</p><button class="btn" data-act="practice">Practise anyway</button></div>`
       : `<div class="card flash"><div><div class="row">${tagOf(c.track)}<span class="small muted">${esc(c.topic)}</span></div>
           <p class="muted small" style="margin:14px 0 6px">${ui.rev === 'qa' ? 'Answer out loud, then check:' : 'Recall, then flip:'}</p><h2>${inline(c.q)}</h2></div>
-          ${ui.flip ? `<div class="note">${inline(c.a)}</div><div class="row"><button class="btn primary" data-act="grade" data-v="1" style="flex:1">I knew it</button><button class="btn" data-act="grade" data-v="0" style="flex:1">Not yet</button></div>`
+          ${ui.flip ? `<div class="note">${inline(c.a)}</div>${c.code ? pyBlock(c.code) : ''}<div class="row"><button class="btn primary" data-act="grade" data-v="1" style="flex:1">I knew it</button><button class="btn" data-act="grade" data-v="0" style="flex:1">Not yet</button></div>`
           : `<button class="btn primary block" data-act="flip">Show answer</button>`}</div>
-        <p class="small muted" style="margin:8px 4px">${dueN} due · ${list.length} in deck</p>`;
+        <p class="small muted" style="margin:8px 4px">${dueN} due · ${list.length} in deck</p>`);
   } else {
     const txt = notesExport(S, 7);
     const fixes = PACKS.fixes;
@@ -725,6 +752,7 @@ view.addEventListener('click', (ev) => {
     case 'sylTab': ui.sylTab = d.v; ui.sylOpen = null; render(); break;
     case 'rag': commit((s) => { s.rag[d.code] = s.rag[d.code] === d.v ? undefined : d.v; }); break;
     case 'perDay': commit((s) => { s.perDay = Number(d.n); }, `${d.n} session${d.n > 1 ? 's' : ''} a day`); break;
+    case 'revList': ui.revList = d.v === '1'; render(); break;
     case 'revMode': ui.rev = d.v; ui.card = null; ui.practice = false; if (route() !== 'revise') { location.hash = 'revise'; } else render(); break;
     case 'scope': ui.scope = d.v; ui.card = null; render(); break;
     case 'flip': ui.flip = true; render(); break;
